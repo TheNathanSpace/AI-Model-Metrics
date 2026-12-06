@@ -11,6 +11,7 @@ import {
     PageSearchQuery,
     parseTableQuery,
     sortModelForTokenCount,
+    TableQueryState,
     TableSortItem,
 } from "@/app/filters/filter-query";
 import {
@@ -80,19 +81,43 @@ export default function ModelTable({
     const [filterResetKey, setFilterResetKey] = useState(0);
     const tokenMillions = parseTokenMillions(tokenMillionsText);
     const pinnedIdSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
-    const { bounds, filters, setFilters, filteredModels, userChoices } =
-        useModelFilters(
-            models,
-            tokenMillions,
-            initialSetup.choices,
-            pinnedIdSet,
-        );
-    useSyncTableQuery({
-        choices: userChoices,
-        tokenMillionsText,
-        sortModel,
-        pinnedIds,
-    });
+    const {
+        bounds,
+        filters,
+        setFilters,
+        filteredModels,
+        userChoices,
+        replaceUserChoices,
+    } = useModelFilters(
+        models,
+        tokenMillions,
+        initialSetup.choices,
+        pinnedIdSet,
+    );
+    const restoreHistory = useCallback(
+        (restored: TableQueryState) => {
+            setTokenMillionsText(restored.tokenMillionsText);
+            setSortModel(
+                sortModelForTokenCount(
+                    restored.sortModel,
+                    parseTokenMillions(restored.tokenMillionsText),
+                ),
+            );
+            setPinnedIds(restored.pinnedIds);
+            replaceUserChoices(restored.choices);
+            setFilterResetKey((key) => key + 1);
+        },
+        [replaceUserChoices],
+    );
+    useSyncTableQuery(
+        {
+            choices: userChoices,
+            tokenMillionsText,
+            sortModel,
+            pinnedIds,
+        },
+        restoreHistory,
+    );
     const togglePin = useCallback((id: string) => {
         setPinnedIds((previous) =>
             previous.includes(id)

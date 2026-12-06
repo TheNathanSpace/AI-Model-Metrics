@@ -34,7 +34,7 @@ Filter UI and logic live under `app/filters/`. Column and filter map: [`docs/sta
 | `name-query.ts` | Name and slug matching |
 | `use-model-filters.ts` | State and filtered rows |
 | `filter-query.ts` | Read and write the page query string |
-| `use-sync-table-query.ts` | Keep the address bar aligned with that state |
+| `use-sync-table-query.ts` | Keep the address bar aligned with that state, and restore it on Back and Forward |
 
 - The panel uses two columns of about the same height. A control is not split across the break.
 - **Reset all of these dang modifiers** is first in the left column, above **Pin all filtered models** and **Clear pins**, and fills that column. The label uses the filter text size and color; the outline is `#917aff`. It restores default filter choices, including turning hide-unpinned off, and clears the token count and the pin set. The name field returns to one line. Range sliders remount so the thumbs match those defaults. Sort returns to intelligence descending. Table column width, order, visibility, column filters, and pagination return to their defaults ([UI-13](../docs/requirements.md#ui-13)). Clicking the product title does this same reset and leaves the base URL ([UI-08](../docs/requirements.md#ui-08)).
@@ -53,7 +53,7 @@ Filter UI and logic live under `app/filters/`. Column and filter map: [`docs/sta
 
 ### Shareable URL
 
-The address bar stores filter choices that differ from the defaults, the token-count text, the table sort, and pinned model ids; opening that URL restores the setup. Defaults (missing values included, open-weights off, hide-unpinned off, full ranges, intelligence descending, no pins) stay off the query string; `sort=none` means unsorted; changing the setup replaces the current history entry, so Back leaves the page.
+The address bar stores filter choices that differ from the defaults, the token-count text, the table sort, and pinned model ids; opening that URL restores the setup. Back and Forward restore an earlier setup. Further edits to the same parameters (typing, dragging a range) update that history entry until the edit pauses; the next edit adds another. Defaults (missing values included, open-weights off, hide-unpinned off, full ranges, intelligence descending, no pins) stay off the query string; `sort=none` means unsorted.
 
 | Parameter | Value |
 | --- | --- |

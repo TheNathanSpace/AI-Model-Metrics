@@ -108,5 +108,16 @@ export function useModelFilters(
         [models, filters, tokenMillions, pinnedIds, bounds],
     );
 
-    return { bounds, filters, setFilters, filteredModels, userChoices };
+    const replaceUserChoices = useCallback((choices: UserFilterChoices) => {
+        setUserChoices(choices);
+    }, []);
+
+    return {
+        bounds,
+        filters,
+        setFilters,
+        filteredModels,
+        userChoices,
+        replaceUserChoices,
+    };
 }

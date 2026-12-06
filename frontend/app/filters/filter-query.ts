@@ -11,6 +11,20 @@ import {
 /** Query record from the App Router `searchParams` prop. */
 export type PageSearchQuery = Record<string, string | string[] | undefined>;
 
+/** Query record from a browser search string (`?name=gpt&creator=A&creator=B`). */
+export function pageSearchQueryFromString(search: string): PageSearchQuery {
+    const parameters = new URLSearchParams(search);
+    const query: PageSearchQuery = {};
+    for (const key of parameters.keys()) {
+        if (query[key] !== undefined) {
+            continue;
+        }
+        const values = parameters.getAll(key);
+        query[key] = values.length > 1 ? values : (values[0] ?? "");
+    }
+    return query;
+}
+
 export type TableSortDirection = "asc" | "desc";
 
 export type TableSortItem = {

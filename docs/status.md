@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-06 — Rank column and modality icons
-**Latest change:** A Rank column follows the pin control and numbers the current sort. Input and Output columns show modality icons. Development data comes from `python -m llm_rankings.export`.
+**Last updated:** 2026-12-06 — Back and Forward restore filters
+**Latest change:** Browser Back and Forward restore the previous filter, sort, and pin setup. Typing or dragging a range stays one history entry until the edit pauses.
 
 ## Pickup
 
