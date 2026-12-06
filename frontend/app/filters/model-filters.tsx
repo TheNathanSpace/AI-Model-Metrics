@@ -240,6 +240,28 @@ export default function ModelFilters(
                     }));
                 }}
             />
+            <CheckboxRowFilter
+                name="Input modalities"
+                options={INPUT_MODALITY_OPTIONS}
+                value={filters.inputModalities}
+                onChange={(inputModalities) => {
+                    setFilters((previous) => ({
+                        ...previous,
+                        inputModalities,
+                    }));
+                }}
+            />
+            <CheckboxRowFilter
+                name="Output modalities"
+                options={OUTPUT_MODALITY_OPTIONS}
+                value={filters.outputModalities}
+                onChange={(outputModalities) => {
+                    setFilters((previous) => ({
+                        ...previous,
+                        outputModalities,
+                    }));
+                }}
+            />
             <div className="w-full break-inside-avoid">
                 <FormGroup sx={{ width: "100%" }}>
                     <FormControlLabel
@@ -499,28 +521,6 @@ export default function ModelFilters(
                     setFilters((previous) => ({
                         ...previous,
                         creators,
-                    }));
-                }}
-            />
-            <CheckboxRowFilter
-                name="Input modalities"
-                options={INPUT_MODALITY_OPTIONS}
-                value={filters.inputModalities}
-                onChange={(inputModalities) => {
-                    setFilters((previous) => ({
-                        ...previous,
-                        inputModalities,
-                    }));
-                }}
-            />
-            <CheckboxRowFilter
-                name="Output modalities"
-                options={OUTPUT_MODALITY_OPTIONS}
-                value={filters.outputModalities}
-                onChange={(outputModalities) => {
-                    setFilters((previous) => ({
-                        ...previous,
-                        outputModalities,
                     }));
                 }}
             />

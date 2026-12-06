@@ -24,12 +24,14 @@ from llm_rankings.refresh import (
     set_refresh_in_progress,
     write_last_refresh_at,
 )
-from llm_rankings.util import get_data_dir
+from llm_rankings.util import bootstrap_env_from_argv, get_data_dir, setup_logging
 from llm_rankings.web_enrichment import read_lifetime_cost_usd
 
 logger = logging.getLogger(__name__)
 
 EXPORT_BASE_URL_ENV = "EXPORT_BASE_URL"
+# `python -m llm_rankings.export` when EXPORT_BASE_URL is unset. The API does not read this.
+PUBLIC_DEVELOPMENT_EXPORT_ORIGIN = "https://llm.thenathan.space"
 _USER_AGENT = "llm-filtering-search-tool/0.1"
 # Connect quickly; a full cache dump can be large.
 _FETCH_TIMEOUT_SECONDS = (10, 600)
@@ -239,3 +241,29 @@ def import_configured_instance() -> bool:
         len(payload.cache_files),
     )
     return True
+
+
+def development_export_origin() -> str:
+    """Origin for a one-shot import. ``EXPORT_BASE_URL`` wins when it is set."""
+    return configured_export_base_url() or PUBLIC_DEVELOPMENT_EXPORT_ORIGIN
+
+
+def main() -> int:
+    """Replace local tables and caches from the public site, or from ``EXPORT_BASE_URL``."""
+    bootstrap_env_from_argv()
+    setup_logging()
+    base = development_export_origin()
+    payload = fetch_export_snapshot(base)
+    apply_export_snapshot(payload)
+    logger.info(
+        "Imported instance from %s (%d models, %d provider rows, %d cache files)",
+        base,
+        len(payload.models),
+        len(payload.provider_endpoints),
+        len(payload.cache_files),
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

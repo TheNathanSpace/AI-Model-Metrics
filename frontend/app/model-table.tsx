@@ -129,7 +129,7 @@ export default function ModelTable({
             return next.length === previous.length ? previous : next;
         });
     }, [filteredModels]);
-    const rows = useMemo(
+    const orderedRows = useMemo(
         () =>
             orderFilteredModels(
                 models,
@@ -140,6 +140,15 @@ export default function ModelTable({
             ),
         [models, filteredModels, pinnedIdSet, sortModel, tokenMillions],
     );
+    const rows = useMemo(() => {
+        if (sortModel.length === 0) {
+            return orderedRows;
+        }
+        return orderedRows.map((model, index) => ({
+            ...model,
+            rank: index + 1,
+        }));
+    }, [orderedRows, sortModel]);
     const columns = useMemo(
         () =>
             columnsForTokenMillions(tokenMillions, {

@@ -141,6 +141,25 @@ source .venv/bin/activate
 
 `./bin/run-precommit.sh` runs `pre-commit install` and `pre-commit run --all-files`. Hooks must stay installed.
 
+### Import a development catalog
+
+When the data directory the app reads has no `database.db` and the task needs model rows, import the public export. Do not run an upstream refresh for that.
+
+```bash
+source .venv/bin/activate
+python -m llm_rankings.export
+```
+
+| Item | Detail |
+| --- | --- |
+| Origin | `https://llm.thenathan.space` (`GET /api/export`). `EXPORT_BASE_URL` overrides it. |
+| Writes | Tables and caches under `DATA_DIR`. A value already in the process environment wins over `.env`. |
+| Worktree Compose | Set `DATA_DIR` to `HOST_DATA_DIR` (the primary checkout's `data/`). The worktree's `DATA_DIR=./data` is not the preview database. |
+| `EXPORT_BASE_URL` in `.env` | Leave unset. A set value re-imports on every API start and keeps the page warning up. |
+| Rate limit | One completed public export per 60 seconds. |
+
+The command replaces the local tables and caches.
+
 ### Refresh model data
 
 `DATA_DIR` is gitignored. A fresh clone has no database until refresh. Mechanism: [backend/README.md](backend/README.md#refresh).

@@ -13,6 +13,10 @@ import {
     formatReadableNumber,
     formatTimestamp,
 } from "@/app/utility";
+import {
+    InputModalityIcons,
+    OutputModalityIcons,
+} from "@/app/modality-icons";
 import PushPinIcon from "@mui/icons-material/PushPin";
 import PushPinOutlinedIcon from "@mui/icons-material/PushPinOutlined";
 import { IconButton, Link, Tooltip } from "@mui/material";
@@ -58,6 +62,43 @@ function pinColumn(pins: PinColumnControls): GridColDef {
                 </IconButton>
             );
         },
+    };
+}
+
+function rankColumn(): GridColDef {
+    return {
+        field: "rank",
+        headerName: "Rank",
+        description: "Place in the current sort. Blank when the table is unsorted",
+        type: "number",
+        width: 72,
+        sortable: false,
+        filterable: false,
+        disableColumnMenu: true,
+        align: "right",
+        headerAlign: "right",
+        valueGetter: (_value, row) =>
+            typeof row.rank === "number" ? row.rank : undefined,
+    };
+}
+
+function modalityColumn(
+    field: "input_modalities" | "output_modalities",
+    headerName: string,
+    width: number,
+): GridColDef {
+    const Icons =
+        field === "input_modalities" ? InputModalityIcons : OutputModalityIcons;
+    return {
+        field,
+        headerName,
+        description: `${headerName} modalities`,
+        width,
+        sortable: false,
+        filterable: false,
+        disableColumnMenu: true,
+        display: "flex",
+        renderCell: (parameters) => <Icons modalities={parameters.value} />,
     };
 }
 
@@ -125,6 +166,8 @@ export const columns: GridColDef[] = [
             );
         },
     },
+    modalityColumn("input_modalities", "Input", 120),
+    modalityColumn("output_modalities", "Output", 176),
     {
         field: "is_open_weights",
         headerName: "Open Weights",
@@ -290,7 +333,7 @@ export function columnsForTokenMillions(
         tokenMillions === undefined
             ? columns
             : columnsWithUsageCost(tokenMillions);
-    return [pinColumn(pins), ...dataColumns];
+    return [pinColumn(pins), rankColumn(), ...dataColumns];
 }
 
 function columnsWithUsageCost(tokenMillions: number): GridColDef[] {

@@ -86,3 +86,4 @@ Commands: [root README](../README.md#refresh-model-data). Rebuild entry points: 
 - `last_refresh_at` is stamped to now, so that start does not also rebuild from OpenRouter.
 - `/meta` returns the origin as `export_base_url`. A warning at the top of the page includes that origin and stays until the variable is removed and the process restarts. The next start downloads again while the variable is set.
 - A failed download is logged, and startup uses the normal refresh. The 24h refresh still runs later while the process stays up.
+- Development, when `database.db` is missing: `python -m llm_rankings.export`. Defaults to `https://llm.thenathan.space`. See [Import a development catalog](../README.md#import-a-development-catalog).

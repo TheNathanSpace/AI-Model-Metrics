@@ -1,0 +1,21 @@
+---
+description: Import the public catalog when development needs model data.
+alwaysApply: true
+---
+
+# Development data
+
+When development needs model rows and the data directory the app reads has no `database.db`, import the public export. Do not refresh from OpenRouter, Hugging Face, or models.dev for that.
+
+```bash
+source .venv/bin/activate
+python -m llm_rankings.export
+```
+
+The command reads `DATA_DIR` (process environment, else `.env`) and replaces that directory's tables and caches from `https://llm.thenathan.space/api/export`. `EXPORT_BASE_URL`, when set, replaces that origin.
+
+Worktree Compose mounts the primary checkout's `data/` (`HOST_DATA_DIR`). Run the command with `DATA_DIR` set to that path. A worktree's own `DATA_DIR=./data` is not the preview database.
+
+Leave `EXPORT_BASE_URL` unset in `.env`. A set value makes every API start re-import and keeps the page warning up.
+
+The command overwrites the local tables and caches. The public export allows one completed response per 60 seconds.
