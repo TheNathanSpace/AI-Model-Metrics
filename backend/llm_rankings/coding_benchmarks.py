@@ -7,14 +7,17 @@ catalog value at one decimal. Those same rounded inputs are stored as
 the higher intelligence, then the higher Terminal-Bench score. The score is
 set only when both inputs exist.
 
-Fetches run when the live snapshot has no ``benchmark_coding`` column, the
-database is empty, a kept model id is new, a live intelligence value is null
-and the incoming row has one, a stored coding score is missing either input,
-or a previous fetch failed and every stored coding score is null. An
-intelligence change on an existing value does not fetch. A skipped run copies
-stored scores and leaves the error file alone. A failed fetch keeps stored
-scores and records a short error. A successful fetch replaces every score,
-including null where a model does not match, and clears the error.
+The matched effort's page is stored as ``url_artificial_analysis``.
+
+Fetches run when the live snapshot has no ``benchmark_coding`` column or no
+``url_artificial_analysis`` column, the database is empty, a kept model id is
+new, a live intelligence value is null and the incoming row has one, a stored
+coding score is missing either input, or a previous fetch failed and every
+stored coding score is null. An intelligence change on an existing value does
+not fetch. A skipped run copies stored scores and that URL and leaves the
+error file alone. A failed fetch keeps stored scores and that URL and records
+a short error. A successful fetch replaces every score and the URL, including
+null where a model does not match, and clears the error.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ logger = logging.getLogger(__name__)
 
 TERMINAL_BENCH_URL = "https://openrouter.ai/api/frontend/v1/private/artificial-analysis-benchmarks/all"
 FRONTIER_CODE_PAGE = "https://artificialanalysis.ai/evaluations/frontiercode-2-0"
+AA_MODEL_PAGE = "https://artificialanalysis.ai/models/"
 _FETCH_TIMEOUT_SECONDS = 30
 _ERROR_MESSAGE = "Coding benchmark fetch failed."
 _TENTH = Decimal("0.1")
@@ -55,6 +59,7 @@ class LiveCodingRow:
     coding: float | None
     frontier: float | None = None
     terminal: float | None = None
+    aa_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,7 @@ class EffortScore:
     aa_id: str
     intelligence: float | None
     terminal: float | None
+    aa_slug: str = ""
 
 
 def round_tenth(value: float) -> Decimal:
@@ -109,15 +115,30 @@ def matching_effort(rows: list[EffortScore], intelligence: float | None) -> Effo
     return matches[0]
 
 
+def artificial_analysis_url(slug: str) -> str | None:
+    """Model page on Artificial Analysis. Empty slug has no page."""
+    if not slug:
+        return None
+    return AA_MODEL_PAGE + slug
+
+
+def matched_effort(
+    slug: str | None,
+    intelligence: float | None,
+    efforts_by_slug: dict[str, list[EffortScore]],
+) -> EffortScore | None:
+    if not slug:
+        return None
+    return matching_effort(efforts_by_slug.get(slug, []), intelligence)
+
+
 def coding_for_slug(
     slug: str | None,
     intelligence: float | None,
     efforts_by_slug: dict[str, list[EffortScore]],
     frontier_by_id: dict[str, float],
 ) -> CodingScore | None:
-    if not slug:
-        return None
-    chosen = matching_effort(efforts_by_slug.get(slug, []), intelligence)
+    chosen = matched_effort(slug, intelligence, efforts_by_slug)
     if chosen is None or chosen.terminal is None:
         return None
     frontier = frontier_by_id.get(chosen.aa_id)
@@ -133,8 +154,15 @@ def fetch_needed(
     coding_column_present: bool,
     retry_empty_failure: bool,
     components_incomplete: bool = False,
+    aa_url_column_present: bool = True,
 ) -> bool:
-    if not coding_column_present or not live or retry_empty_failure or components_incomplete:
+    if (
+        not coding_column_present
+        or not aa_url_column_present
+        or not live
+        or retry_empty_failure
+        or components_incomplete
+    ):
         return True
     by_id = {row.id: row for row in live}
     for model in incoming:
@@ -153,6 +181,7 @@ def copy_stored_coding(models: list[CombinedModel], live: list[LiveCodingRow]) -
         model.benchmark_coding = None if stored is None else stored.coding
         model.benchmark_coding_frontier = None if stored is None else stored.frontier
         model.benchmark_coding_terminal = None if stored is None else stored.terminal
+        model.url_artificial_analysis = None if stored is None else stored.aa_url
 
 
 def terminal_rows(payload: dict) -> dict[str, list[EffortScore]]:
@@ -171,11 +200,13 @@ def terminal_rows(payload: dict) -> dict[str, list[EffortScore]]:
         evaluations = benchmark_data.get("evaluations") if isinstance(benchmark_data, dict) else None
         if not isinstance(evaluations, dict):
             evaluations = {}
+        aa_slug = row.get("aa_slug")
         grouped.setdefault(slug, []).append(
             EffortScore(
                 aa_id=aa_id,
                 intelligence=_number(evaluations.get("artificial_analysis_intelligence_index")),
                 terminal=_number(evaluations.get("terminalbench_v4_0")),
+                aa_slug=aa_slug if isinstance(aa_slug, str) else "",
             )
         )
     return grouped
@@ -247,7 +278,7 @@ def write_coding_benchmark_error(message: str | None) -> None:
 def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRouterModel]) -> None:
     """Fill ``benchmark_coding`` before the live database is replaced."""
     slug_by_id = {model.id: model.canonical_slug for model in or_models}
-    column_present, live = _read_live_coding_rows()
+    column_present, url_present, live = _read_live_coding_rows()
     retry_empty_failure = bool(read_coding_benchmark_error()) and all(row.coding is None for row in live)
     incomplete = any(row.coding is not None and (row.frontier is None or row.terminal is None) for row in live)
     if not fetch_needed(
@@ -256,6 +287,7 @@ def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRou
         coding_column_present=column_present,
         retry_empty_failure=retry_empty_failure,
         components_incomplete=incomplete,
+        aa_url_column_present=url_present,
     ):
         copy_stored_coding(models, live)
         logger.info("Coding benchmark fetch skipped; kept %d stored score(s)", len(live))
@@ -268,8 +300,11 @@ def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRou
         frontier = frontier_scores(decrypt_frontier_blob(_get_bytes(data_url), key), aa_ids)
         scored = 0
         for model in models:
+            slug = slug_by_id.get(model.id)
+            chosen = matched_effort(slug, model.benchmark_or_intelligence_index, efforts)
+            model.url_artificial_analysis = None if chosen is None else artificial_analysis_url(chosen.aa_slug)
             score = coding_for_slug(
-                slug_by_id.get(model.id),
+                slug,
                 model.benchmark_or_intelligence_index,
                 efforts,
                 frontier,
@@ -297,29 +332,41 @@ def _error_path() -> Path:
     return get_cache_dir() / "openrouter" / "coding_benchmark_error.json"
 
 
-def _read_live_coding_rows() -> tuple[bool, list[LiveCodingRow]]:
+def _read_live_coding_rows() -> tuple[bool, bool, list[LiveCodingRow]]:
     from llm_rankings.database import get_database_path
 
     path = get_database_path()
     if not path.is_file():
-        return False, []
+        return False, False, []
     connection = sqlite3.connect(path)
     try:
         tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         if "models" not in tables:
-            return False, []
+            return False, False, []
         columns = {row[1] for row in connection.execute("PRAGMA table_info(models)").fetchall()}
         present = "benchmark_coding" in columns
+        url_present = "url_artificial_analysis" in columns
         coding_sql = "benchmark_coding" if present else "NULL"
         frontier_sql = "benchmark_coding_frontier" if "benchmark_coding_frontier" in columns else "NULL"
         terminal_sql = "benchmark_coding_terminal" if "benchmark_coding_terminal" in columns else "NULL"
-        query = f"SELECT id, benchmark_or_intelligence_index, {coding_sql}, {frontier_sql}, {terminal_sql} FROM models"
+        url_sql = "url_artificial_analysis" if url_present else "NULL"
+        query = (
+            "SELECT id, benchmark_or_intelligence_index, "
+            f"{coding_sql}, {frontier_sql}, {terminal_sql}, {url_sql} FROM models"
+        )
         rows = [
-            LiveCodingRow(row_id, intelligence, coding, frontier, terminal)
-            for row_id, intelligence, coding, frontier, terminal in connection.execute(query)
+            LiveCodingRow(
+                row_id,
+                intelligence,
+                coding,
+                frontier,
+                terminal,
+                aa_url if isinstance(aa_url, str) else None,
+            )
+            for row_id, intelligence, coding, frontier, terminal, aa_url in connection.execute(query)
             if isinstance(row_id, str)
         ]
-        return present, rows
+        return present, url_present, rows
     finally:
         connection.close()
 

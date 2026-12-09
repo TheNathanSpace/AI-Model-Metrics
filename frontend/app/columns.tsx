@@ -13,14 +13,117 @@ import {
     formatReadableNumber,
     formatTimestamp,
 } from "@/app/utility";
-import {
-    InputModalityIcons,
-    OutputModalityIcons,
-} from "@/app/modality-icons";
+import { InputModalityIcons, OutputModalityIcons } from "@/app/modality-icons";
 import PushPinIcon from "@mui/icons-material/PushPin";
 import PushPinOutlinedIcon from "@mui/icons-material/PushPinOutlined";
 import { IconButton, Link, Tooltip } from "@mui/material";
 import { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { ReactNode } from "react";
+
+/**
+ * Average Sans advance widths (units per em). Data Grid body text is 14px.
+ * Header weight is synthesized, so the width adds a little slack.
+ */
+const GLYPH_UNITS: Record<string, number> = {
+    " ": 270,
+    "(": 350,
+    ")": 350,
+    "-": 355,
+    ".": 165,
+    "0": 587,
+    "1": 369,
+    "2": 520,
+    "3": 531,
+    "4": 515,
+    "5": 506,
+    "6": 552,
+    "7": 477,
+    "8": 567,
+    "9": 551,
+    A: 623,
+    B: 553,
+    C: 612,
+    D: 693,
+    E: 535,
+    F: 494,
+    G: 675,
+    H: 695,
+    I: 256,
+    J: 271,
+    K: 571,
+    L: 459,
+    M: 886,
+    N: 731,
+    O: 759,
+    P: 523,
+    Q: 759,
+    R: 549,
+    S: 512,
+    T: 492,
+    U: 660,
+    V: 585,
+    W: 873,
+    X: 669,
+    Y: 558,
+    Z: 605,
+    a: 475,
+    b: 526,
+    c: 412,
+    d: 529,
+    e: 473,
+    f: 310,
+    g: 469,
+    h: 528,
+    i: 245,
+    j: 242,
+    k: 459,
+    l: 218,
+    m: 811,
+    n: 532,
+    o: 513,
+    p: 532,
+    q: 526,
+    r: 315,
+    s: 384,
+    t: 339,
+    u: 530,
+    v: 422,
+    w: 652,
+    x: 445,
+    y: 424,
+    z: 438,
+};
+
+const HEADER_FONT_PX = 14;
+const HEADER_PADDING_PX = 20;
+const HEADER_BORDER_PX = 2;
+const SORT_ICON_PX = 30;
+const HEADER_WEIGHT_SLACK = 1.08;
+/** Small pin button plus the cell's horizontal padding. */
+const PIN_CONTROL_PX = 54;
+
+function columnWidth(label: string, sortable: boolean): number {
+    let units = 0;
+    for (const char of label) {
+        units += GLYPH_UNITS[char] ?? 600;
+    }
+    const text = (units * HEADER_FONT_PX) / 1000;
+    const sortIcon = sortable ? SORT_ICON_PX : 0;
+    return Math.ceil(
+        text * HEADER_WEIGHT_SLACK +
+            HEADER_PADDING_PX +
+            HEADER_BORDER_PX +
+            sortIcon,
+    );
+}
+
+function fitHeader(column: GridColDef, floor = 0): GridColDef {
+    const width = Math.max(
+        columnWidth(column.headerName ?? "", column.sortable !== false),
+        floor,
+    );
+    return { ...column, width, minWidth: width };
+}
 
 export type PinColumnControls = {
     pinnedIds: ReadonlySet<string>;
@@ -28,50 +131,53 @@ export type PinColumnControls = {
 };
 
 function pinColumn(pins: PinColumnControls): GridColDef {
-    return {
-        field: "pin",
-        headerName: "Pin",
-        width: 64,
-        sortable: false,
-        filterable: false,
-        disableColumnMenu: true,
-        align: "center",
-        headerAlign: "center",
-        display: "flex",
-        renderCell: (parameters) => {
-            const modelId = String(parameters.id);
-            const pinned = pins.pinnedIds.has(modelId);
-            return (
-                <IconButton
-                    size="small"
-                    aria-label={pinned ? `Unpin ${modelId}` : `Pin ${modelId}`}
-                    aria-pressed={pinned}
-                    onMouseDown={(event) => {
-                        event.stopPropagation();
-                    }}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        pins.onTogglePin(modelId);
-                    }}
-                >
-                    {pinned ? (
-                        <PushPinIcon fontSize="small" />
-                    ) : (
-                        <PushPinOutlinedIcon fontSize="small" />
-                    )}
-                </IconButton>
-            );
+    return fitHeader(
+        {
+            field: "pin",
+            headerName: "Pin",
+            sortable: false,
+            filterable: false,
+            disableColumnMenu: true,
+            align: "center",
+            headerAlign: "center",
+            display: "flex",
+            renderCell: (parameters) => {
+                const modelId = String(parameters.id);
+                const pinned = pins.pinnedIds.has(modelId);
+                return (
+                    <IconButton
+                        size="small"
+                        aria-label={
+                            pinned ? `Unpin ${modelId}` : `Pin ${modelId}`
+                        }
+                        aria-pressed={pinned}
+                        onMouseDown={(event) => {
+                            event.stopPropagation();
+                        }}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            pins.onTogglePin(modelId);
+                        }}
+                    >
+                        {pinned ? (
+                            <PushPinIcon fontSize="small" />
+                        ) : (
+                            <PushPinOutlinedIcon fontSize="small" />
+                        )}
+                    </IconButton>
+                );
+            },
         },
-    };
+        PIN_CONTROL_PX,
+    );
 }
 
 function rankColumn(): GridColDef {
-    return {
+    return fitHeader({
         field: "rank",
         headerName: "Rank",
-        description: "Place in the current sort. Blank when the table is unsorted",
+        description: "Place in the current sort",
         type: "number",
-        width: 72,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
@@ -79,13 +185,12 @@ function rankColumn(): GridColDef {
         headerAlign: "right",
         valueGetter: (_value, row) =>
             typeof row.rank === "number" ? row.rank : undefined,
-    };
+    });
 }
 
 function modalityColumn(
     field: "input_modalities" | "output_modalities",
     headerName: string,
-    width: number,
 ): GridColDef {
     const Icons =
         field === "input_modalities" ? InputModalityIcons : OutputModalityIcons;
@@ -93,7 +198,6 @@ function modalityColumn(
         field,
         headerName,
         description: `${headerName} modalities`,
-        width,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
@@ -130,6 +234,19 @@ function renderExactTooltip(
 const renderFullValueTooltip = renderExactTooltip(formatReadableNumber);
 const renderParameterCountTooltip = renderExactTooltip(formatParameterCount);
 
+function benchmarkValue(parameters: GridRenderCellParams): ReactNode {
+    const text = parameters.formattedValue;
+    const url = parameters.row.url_artificial_analysis;
+    if (text == null || text === "" || typeof url !== "string" || url === "") {
+        return text;
+    }
+    return (
+        <Link href={url} target="_blank" rel="noopener noreferrer">
+            {text}
+        </Link>
+    );
+}
+
 function formatIndexPart(value: number): string {
     const formatted = formatNumber(value);
     return formatted == undefined ? "" : String(formatted);
@@ -148,11 +265,10 @@ function codingBreakdown(row: CombinedModel): string | undefined {
     );
 }
 
-export const columns: GridColDef[] = [
+const dataColumns: GridColDef[] = [
     {
         field: "name",
         headerName: "Name",
-        width: 200,
         renderCell: (parameters) => {
             const name = parameters.value;
             const url = parameters.row.url_openrouter;
@@ -166,13 +282,12 @@ export const columns: GridColDef[] = [
             );
         },
     },
-    modalityColumn("input_modalities", "Input", 120),
-    modalityColumn("output_modalities", "Output", 176),
+    modalityColumn("input_modalities", "Input"),
+    modalityColumn("output_modalities", "Output"),
     {
         field: "is_open_weights",
         headerName: "Open Weights",
         type: "boolean",
-        width: 120,
     },
     {
         field: "parameters_b",
@@ -180,7 +295,6 @@ export const columns: GridColDef[] = [
         description:
             "Thousands through 900,000 parameters (400k); millions through 900 million (500M); billions through 900 billion (410B); trillions above that (1T). 100-900 of a unit rounds to the nearest 10",
         type: "number",
-        width: 90,
         valueFormatter: formatParametersB,
         renderCell: renderParameterCountTooltip,
     },
@@ -189,21 +303,20 @@ export const columns: GridColDef[] = [
         headerName: "Intelligence",
         description: "Artificial Analysis Intelligence Index (via OpenRouter)",
         type: "number",
-        width: 120,
         valueFormatter: formatNumber,
+        renderCell: benchmarkValue,
     },
     {
         field: "benchmark_coding",
         headerName: "Coding",
         description: "60% FrontierCode 2.0 and 40% Terminal-Bench 4.0",
         type: "number",
-        width: 100,
         valueFormatter: formatNumber,
         cellClassName: "coding-breakdown-cell",
         renderCell: (parameters) => {
             const title = codingBreakdown(parameters.row);
             if (!title) {
-                return parameters.formattedValue;
+                return benchmarkValue(parameters);
             }
             return (
                 <Tooltip
@@ -236,7 +349,7 @@ export const columns: GridColDef[] = [
                             textOverflow: "ellipsis",
                         }}
                     >
-                        {parameters.formattedValue}
+                        {benchmarkValue(parameters)}
                     </span>
                 </Tooltip>
             );
@@ -248,7 +361,6 @@ export const columns: GridColDef[] = [
         description:
             "Thousands through 900,000 tokens (130k; 100-900 of the unit rounds to the nearest 10); millions above that (1M)",
         type: "number",
-        width: 130,
         valueFormatter: formatContextLength,
         renderCell: renderFullValueTooltip,
     },
@@ -258,7 +370,6 @@ export const columns: GridColDef[] = [
         description:
             "Listed price per million input tokens for the chosen provider",
         type: "number",
-        width: 120,
         valueFormatter: formatPrice,
     },
     {
@@ -267,7 +378,6 @@ export const columns: GridColDef[] = [
         description:
             "Listed price per million output tokens for the chosen provider",
         type: "number",
-        width: 120,
         valueFormatter: formatPrice,
     },
     {
@@ -276,7 +386,6 @@ export const columns: GridColDef[] = [
         description:
             "Median output tokens/sec (p50, last 30 minutes) for the chosen provider",
         type: "number",
-        width: 120,
         valueFormatter: formatNumber,
     },
     {
@@ -285,29 +394,29 @@ export const columns: GridColDef[] = [
         description:
             "Median time to first token in seconds (p50, last 30 minutes) for the chosen provider",
         type: "number",
-        width: 120,
         valueFormatter: formatLatencySeconds,
         renderCell: renderExactTooltip(formatLatencyMilliseconds),
     },
     {
         field: "created",
         headerName: "Created",
-        width: 150,
         valueFormatter: formatTimestamp,
     },
     {
         field: "knowledge_cutoff",
         headerName: "Knowledge Cutoff",
-        width: 150,
         valueFormatter: formatTimestamp,
     },
     {
         field: "creator",
         headerName: "Creator",
-        width: 150,
         valueGetter: (_value, row) => creatorLabel(row.creator, row.name),
     },
 ];
+
+export const columns: GridColDef[] = dataColumns.map((column) =>
+    fitHeader(column),
+);
 
 function usageCostColumn(tokenMillions: number): GridColDef<CombinedModel> {
     const amount = formatTokenMillions(tokenMillions);
@@ -316,7 +425,6 @@ function usageCostColumn(tokenMillions: number): GridColDef<CombinedModel> {
         headerName: `Cost (${amount}M)`,
         description: `Listed cost of ${amount} million tokens for the chosen provider (90% input / 10% output)`,
         type: "number",
-        width: 130,
         valueGetter: (_value, row) =>
             usageCost(tokenMillions, row.pricing_input, row.pricing_output),
         valueFormatter: formatPrice,
@@ -328,19 +436,23 @@ function usageCostColumn(tokenMillions: number): GridColDef<CombinedModel> {
 export function columnsForTokenMillions(
     tokenMillions: number | undefined,
     pins: PinColumnControls,
+    showRank: boolean,
 ): GridColDef[] {
     const dataColumns =
         tokenMillions === undefined
             ? columns
             : columnsWithUsageCost(tokenMillions);
-    return [pinColumn(pins), rankColumn(), ...dataColumns];
+    const leading = showRank
+        ? [pinColumn(pins), rankColumn()]
+        : [pinColumn(pins)];
+    return [...leading, ...dataColumns];
 }
 
 function columnsWithUsageCost(tokenMillions: number): GridColDef[] {
     const pricingIndex = columns.findIndex(
         (column) => column.field === "pricing_input",
     );
-    const costColumn = usageCostColumn(tokenMillions);
+    const costColumn = fitHeader(usageCostColumn(tokenMillions));
     return [
         ...columns.slice(0, pricingIndex),
         costColumn,

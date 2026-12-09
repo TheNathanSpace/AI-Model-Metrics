@@ -153,6 +153,7 @@ class CodingScoreTests(unittest.TestCase):
             "data": [
                 {
                     "aa_id": "aa-max",
+                    "aa_slug": "claude-opus-5-5",
                     "permaslug": "anthropic/claude-opus-5.5",
                     "benchmark_data": {
                         "evaluations": {
@@ -165,6 +166,7 @@ class CodingScoreTests(unittest.TestCase):
         }
         rows = terminal_rows(payload)
         self.assertEqual(rows["anthropic/claude-opus-5.5"][0].intelligence, 59.1)
+        self.assertEqual(rows["anthropic/claude-opus-5.5"][0].aa_slug, "claude-opus-5-5")
 
 
 class ApplyCodingTests(unittest.TestCase):
@@ -197,8 +199,9 @@ class ApplyCodingTests(unittest.TestCase):
     def test_skip_copies_stored_score(self):
         self._write_live(
             "id TEXT, benchmark_or_intelligence_index REAL, benchmark_coding REAL, "
-            "benchmark_coding_frontier REAL, benchmark_coding_terminal REAL",
-            ("a", 59.1, 51.7, 46.4, 59.6),
+            "benchmark_coding_frontier REAL, benchmark_coding_terminal REAL, "
+            "url_artificial_analysis TEXT",
+            ("a", 59.1, 51.7, 46.4, 59.6, "https://artificialanalysis.ai/models/claude-opus-5-5"),
         )
         models = [_model("a", 40.0)]
         with patch("llm_rankings.coding_benchmarks._get_json") as get_json:
@@ -207,6 +210,10 @@ class ApplyCodingTests(unittest.TestCase):
         self.assertEqual(models[0].benchmark_coding, 51.7)
         self.assertEqual(models[0].benchmark_coding_frontier, 46.4)
         self.assertEqual(models[0].benchmark_coding_terminal, 59.6)
+        self.assertEqual(
+            models[0].url_artificial_analysis,
+            "https://artificialanalysis.ai/models/claude-opus-5-5",
+        )
         self.assertIsNone(read_coding_benchmark_error())
 
     def test_missing_components_fetches(self):
@@ -221,6 +228,19 @@ class ApplyCodingTests(unittest.TestCase):
         self.assertEqual(models[0].benchmark_coding, 51.7)
         self.assertIsNone(models[0].benchmark_coding_frontier)
         self.assertIsNone(models[0].benchmark_coding_terminal)
+
+    def test_missing_url_column_fetches(self):
+        self._write_live(
+            "id TEXT, benchmark_or_intelligence_index REAL, benchmark_coding REAL, "
+            "benchmark_coding_frontier REAL, benchmark_coding_terminal REAL",
+            ("a", 59.1, 51.7, 46.4, 59.6),
+        )
+        models = [_model("a", 59.1)]
+        with patch("llm_rankings.coding_benchmarks._get_json", side_effect=ValueError("down")) as get_json:
+            apply_coding_benchmarks(models, [])
+        get_json.assert_called()
+        self.assertEqual(models[0].benchmark_coding, 51.7)
+        self.assertIsNone(models[0].url_artificial_analysis)
 
     def test_failure_keeps_stored_score_and_records_error(self):
         self._write_live(
@@ -250,6 +270,7 @@ class ApplyCodingTests(unittest.TestCase):
             "data": [
                 {
                     "aa_id": "aa-max",
+                    "aa_slug": "claude-opus-5-5",
                     "permaslug": "anthropic/claude-opus-5.5",
                     "benchmark_data": {
                         "evaluations": {
@@ -272,6 +293,10 @@ class ApplyCodingTests(unittest.TestCase):
         self.assertEqual(models[0].benchmark_coding, 51.7)
         self.assertEqual(models[0].benchmark_coding_frontier, 46.4)
         self.assertEqual(models[0].benchmark_coding_terminal, 59.6)
+        self.assertEqual(
+            models[0].url_artificial_analysis,
+            "https://artificialanalysis.ai/models/claude-opus-5-5",
+        )
         self.assertIsNone(read_coding_benchmark_error())
 
 

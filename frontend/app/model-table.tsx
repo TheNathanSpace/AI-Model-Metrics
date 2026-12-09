@@ -176,11 +176,15 @@ export default function ModelTable({
     }, [orderedRows, sortModel]);
     const columns = useMemo(
         () =>
-            columnsForTokenMillions(tokenMillions, {
-                pinnedIds: pinnedIdSet,
-                onTogglePin: togglePin,
-            }),
-        [tokenMillions, pinnedIdSet, togglePin],
+            columnsForTokenMillions(
+                tokenMillions,
+                {
+                    pinnedIds: pinnedIdSet,
+                    onTogglePin: togglePin,
+                },
+                sortModel.length > 0,
+            ),
+        [tokenMillions, pinnedIdSet, togglePin, sortModel.length],
     );
 
     const emptyMessage = useMemo(() => {
