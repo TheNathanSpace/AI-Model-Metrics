@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-09 — Fit table columns, link AA benchmarks, and add HIDE_GITHUB_LINK
-**Latest change:** Sized table columns to headers and content (with Name filling leftover 1080p width, Input fitting all five modality icons, and Cutoff shortened with tooltip), linked Intelligence and Coding cells to Artificial Analysis, and added `HIDE_GITHUB_LINK` to omit the GitHub link server-side.
+**Last updated:** 2026-12-09 — Add opt-in public v1 API and built-in MCP server
+**Latest change:** Added opt-in read-only public REST API (`/api/v1/*` + `/api/v1/docs`) and Streamable HTTP MCP server (`/mcp`) backed by a shared query engine (`query.py`), with per-IP token-bucket rate limiting (`rate_limit.py`), Docker Compose flags (`ENABLE_PUBLIC_API`, `ENABLE_MCP`), and server-gated footer links.
 
 ## Pickup
 
@@ -9,6 +9,7 @@
 | --- | --- |
 | Data fetch (OR + models.dev + HF + opt-in batch web) | Implemented ([SRC-01](requirements.md#src-01), [SRC-05](requirements.md#src-05)–[SRC-06](requirements.md#src-06), [SRC-09](requirements.md#src-09)–[SRC-12](requirements.md#src-12)) |
 | SQLite + FastAPI | Implemented ([PLT-01](requirements.md#plt-01), [PLT-10](requirements.md#plt-10), [SRC-02](requirements.md#src-02), [SRC-05](requirements.md#src-05), [SRC-11](requirements.md#src-11)) |
+| Opt-in Public API (`/api/v1/*`) + MCP (`/mcp`) | Implemented ([PLT-11](requirements.md#plt-11), [PLT-12](requirements.md#plt-12)) |
 | Next.js table + filters | Implemented ([QRY-01](requirements.md#qry-01)–[QRY-13](requirements.md#qry-13), [UI-01](requirements.md#ui-01), [UI-03](requirements.md#ui-03)–[UI-06](requirements.md#ui-06), [UI-09](requirements.md#ui-09)–[UI-16](requirements.md#ui-16)) |
 | Plots | Not started ([UI-02](requirements.md#ui-02)) |
 | Docker / env / logging / proxy | Implemented ([PLT-02](requirements.md#plt-02)–[PLT-06](requirements.md#plt-06), [PLT-09](requirements.md#plt-09)) |

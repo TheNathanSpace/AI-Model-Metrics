@@ -24,10 +24,14 @@ const META_POLL_MS = 60_000;
 export default function Home({
     initialQuery,
     githubLink,
+    publicApiEnabled,
+    mcpEnabled,
 }: {
     initialQuery: PageSearchQuery;
     /** Server-rendered GitHub link. Omitted when the server hides it. */
     githubLink: ReactNode;
+    publicApiEnabled: boolean;
+    mcpEnabled: boolean;
 }) {
     const [models, setModels] = useState<CombinedModel[]>([]);
     const [populating, setPopulating] = useState(false);
@@ -184,6 +188,8 @@ export default function Home({
                     enrichmentInProgress={enrichmentInProgress}
                     unknownAttributes={unknownAttributes}
                     codingBenchmarkError={codingBenchmarkError}
+                    publicApiEnabled={publicApiEnabled}
+                    mcpEnabled={mcpEnabled}
                 />
             </div>
         </div>

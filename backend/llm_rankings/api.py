@@ -3,12 +3,14 @@ import logging
 import threading
 import time
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from starlette.routing import Route
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from llm_rankings.coding_benchmarks import read_coding_benchmark_error
 from llm_rankings.combined_models import CombinedModel
@@ -18,7 +20,19 @@ from llm_rankings.export import (
     build_export_response,
     configured_export_base_url,
 )
+from llm_rankings.mcp_server import build_mcp_http_app
 from llm_rankings.or_unknown import read_openrouter_unknown_attributes
+from llm_rankings.public_api import create_public_api_app
+from llm_rankings.query import RateLimitSummary
+from llm_rankings.rate_limit import (
+    DEFAULT_MCP_BURST,
+    DEFAULT_MCP_RPM,
+    DEFAULT_PUBLIC_API_BURST,
+    DEFAULT_PUBLIC_API_RPM,
+    RateLimitMiddleware,
+    TokenBucketRateLimiter,
+    read_rate_limit_per_minute,
+)
 from llm_rankings.refresh import (
     database_ready,
     is_refresh_in_progress,
@@ -89,78 +103,49 @@ async def _periodic_refresh_loop() -> None:
             logger.exception("Scheduled refresh check failed")
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    # Never block serving on import/refresh. Enrichment runs on its own thread
-    # and patches the live DB when the batch finishes.
-    start_enrichment_worker()
-    startup_load = asyncio.create_task(
-        asyncio.to_thread(startup_data_load),
-        name="startup-data-load",
-    )
-    startup_load.add_done_callback(lambda task: _log_background_refresh(task, label="Startup data load"))
+class _RequestLogMiddleware:
+    """Pure ASGI request logger (safe for streaming/SSE responses such as MCP)."""
 
-    checker = asyncio.create_task(_periodic_refresh_loop(), name="refresh-checker")
-    try:
-        yield
-    finally:
-        # Cancel without waiting on to_thread refresh work. The enrichment thread
-        # is a daemon; process exit releases its lock. active_batch.json remains.
-        stop_enrichment_worker()
-        startup_load.cancel()
-        checker.cancel()
-        await asyncio.wait(
-            {startup_load, checker},
-            timeout=5.0,
-        )
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
 
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if path == "/health":
+            await self.app(scope, receive, send)
+            return
 
-_api_docs_enabled = is_truthy_env("ENABLE_API_DOCS")
-app = FastAPI(
-    title="AI Model Metrics!!",
-    lifespan=lifespan,
-    docs_url="/docs" if _api_docs_enabled else None,
-    redoc_url="/redoc" if _api_docs_enabled else None,
-    openapi_url="/openapi.json" if _api_docs_enabled else None,
-)
+        method = scope.get("method", "")
+        started = time.perf_counter()
+        status_code: int | None = None
 
-origins = [
-    f"http://localhost:{frontend_port}",
-    f"http://localhost:{backend_port}",
-]
+        async def send_wrapper(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message["status"])
+            await send(message)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+        try:
+            await self.app(scope, receive, send_wrapper)
+        except Exception:
+            logger.exception(
+                "%s %s failed after %.0fms",
+                method,
+                path,
+                (time.perf_counter() - started) * 1000,
+            )
+            raise
 
-
-@app.middleware("http")
-async def log_http_requests(request: Request, call_next):
-    if request.url.path == "/health":
-        return await call_next(request)
-    started = time.perf_counter()
-    try:
-        response = await call_next(request)
-    except Exception:
-        logger.exception(
-            "%s %s failed after %.0fms",
-            request.method,
-            request.url.path,
+        logger.info(
+            "%s %s %s %.0fms",
+            method,
+            path,
+            status_code if status_code is not None else "-",
             (time.perf_counter() - started) * 1000,
         )
-        raise
-    logger.info(
-        "%s %s %s %.0fms",
-        request.method,
-        request.url.path,
-        response.status_code,
-        (time.perf_counter() - started) * 1000,
-    )
-    return response
 
 
 def _begin_export() -> None:
@@ -188,17 +173,25 @@ def _finish_export(*, completed: bool) -> None:
 
 
 class AppMeta(BaseModel):
-    enrichment_cost_usd: float = Field(description="Lifetime USD spent on opt-in OpenRouter batch web enrichment")
-    last_refresh_at: str | None = Field(description="ISO-8601 UTC timestamp of the last successful model data refresh")
+    enrichment_cost_usd: float = Field(
+        description="Lifetime USD spent on opt-in OpenRouter batch web enrichment"
+    )
+    last_refresh_at: str | None = Field(
+        description="ISO-8601 UTC timestamp of the last successful model data refresh"
+    )
     last_enrichment_completed_at: str | None = Field(
         description=(
             "ISO-8601 UTC timestamp of the last web enrichment run that reached "
             "a terminal status. A new batch waits 24h after this time."
         )
     )
-    enrichment_in_progress: bool = Field(description="True while a saved OpenRouter enrichment batch has not finished")
+    enrichment_in_progress: bool = Field(
+        description="True while a saved OpenRouter enrichment batch has not finished"
+    )
     database_ready: bool = Field(description="True when the live model SQLite file exists")
-    refresh_in_progress: bool = Field(description="True while a background or CLI refresh is rebuilding the database")
+    refresh_in_progress: bool = Field(
+        description="True while a background or CLI refresh is rebuilding the database"
+    )
     export_base_url: str | None = Field(
         description=(
             "EXPORT_BASE_URL when set. Startup replaces local data from that "
@@ -219,53 +212,200 @@ class AppMeta(BaseModel):
     )
 
 
-@app.get("/health")
-def health_check():
-    return {"status": "ok"}
+def create_app(
+    *,
+    enable_api_docs: bool | None = None,
+    enable_public_api: bool | None = None,
+    enable_mcp: bool | None = None,
+    public_api_rpm: int | None = None,
+    mcp_rpm: int | None = None,
+    run_background_tasks: bool = True,
+) -> FastAPI:
+    """Create the FastAPI application with opt-in public API (`/v1`) and MCP (`/mcp`)."""
+    api_docs_enabled = (
+        is_truthy_env("ENABLE_API_DOCS") if enable_api_docs is None else enable_api_docs
+    )
+    public_api_enabled = (
+        is_truthy_env("ENABLE_PUBLIC_API") if enable_public_api is None else enable_public_api
+    )
+    mcp_enabled = is_truthy_env("ENABLE_MCP") if enable_mcp is None else enable_mcp
 
-
-@app.get("/meta", response_model=AppMeta)
-def get_meta():
-    try:
-        return AppMeta(
-            enrichment_cost_usd=read_lifetime_cost_usd(),
-            last_refresh_at=last_refresh_at_iso(),
-            last_enrichment_completed_at=last_enrichment_completed_at_iso(),
-            enrichment_in_progress=enrichment_in_progress(),
-            database_ready=database_ready(),
-            refresh_in_progress=is_refresh_in_progress(),
-            export_base_url=configured_export_base_url(),
-            openrouter_unknown_attributes=read_openrouter_unknown_attributes(),
-            coding_benchmark_error=read_coding_benchmark_error(),
+    mcp_session_manager = None
+    rate_limited_mcp: ASGIApp | None = None
+    if mcp_enabled:
+        resolved_mcp_rpm = (
+            read_rate_limit_per_minute("MCP_RATE_LIMIT_PER_MINUTE", DEFAULT_MCP_RPM)
+            if mcp_rpm is None
+            else mcp_rpm
         )
-    except Exception as e:
-        logger.exception("Failed to read app metadata")
-        raise HTTPException(status_code=500, detail=_CLIENT_ERROR_DETAIL) from e
+        mcp_limiter = TokenBucketRateLimiter(
+            requests_per_minute=resolved_mcp_rpm,
+            burst=DEFAULT_MCP_BURST,
+        )
+        mcp_asgi, mcp_session_manager = build_mcp_http_app(
+            rate_limit=RateLimitSummary(
+                requests_per_minute=mcp_limiter.requests_per_minute,
+                burst=mcp_limiter.burst,
+            )
+        )
+        rate_limited_mcp = RateLimitMiddleware(
+            mcp_asgi,
+            limiter=mcp_limiter,
+            scope_label="mcp",
+            cors_allow_origin="*",
+        )
+        logger.info(
+            "MCP server enabled at /mcp (rate limit: %d req/min, burst %d)",
+            mcp_limiter.requests_per_minute,
+            mcp_limiter.burst,
+        )
+    else:
+        logger.info("MCP server disabled (set ENABLE_MCP=true to enable)")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        async with AsyncExitStack() as stack:
+            if mcp_session_manager is not None:
+                await stack.enter_async_context(mcp_session_manager.run())
+
+            startup_load: asyncio.Task[object] | None = None
+            checker: asyncio.Task[object] | None = None
+            if run_background_tasks:
+                # Never block serving on import/refresh. Enrichment runs on its own thread
+                # and patches the live DB when the batch finishes.
+                start_enrichment_worker()
+                startup_load = asyncio.create_task(
+                    asyncio.to_thread(startup_data_load),
+                    name="startup-data-load",
+                )
+                startup_load.add_done_callback(
+                    lambda task: _log_background_refresh(task, label="Startup data load")
+                )
+                checker = asyncio.create_task(_periodic_refresh_loop(), name="refresh-checker")
+            try:
+                yield
+            finally:
+                if run_background_tasks:
+                    # Cancel without waiting on to_thread refresh work. The enrichment thread
+                    # is a daemon; process exit releases its lock. active_batch.json remains.
+                    stop_enrichment_worker()
+                    tasks = {task for task in (startup_load, checker) if task is not None}
+                    for task in tasks:
+                        task.cancel()
+                    if tasks:
+                        await asyncio.wait(tasks, timeout=5.0)
+
+    fastapi_app = FastAPI(
+        title="AI Model Metrics!!",
+        lifespan=lifespan,
+        docs_url="/docs" if api_docs_enabled else None,
+        redoc_url="/redoc" if api_docs_enabled else None,
+        openapi_url="/openapi.json" if api_docs_enabled else None,
+    )
+
+    origins = [
+        f"http://localhost:{frontend_port}",
+        f"http://localhost:{backend_port}",
+    ]
+
+    fastapi_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    fastapi_app.add_middleware(_RequestLogMiddleware)
+
+    @fastapi_app.get("/health")
+    def health_check():
+        return {"status": "ok"}
+
+    @fastapi_app.get("/meta", response_model=AppMeta)
+    def get_meta():
+        try:
+            return AppMeta(
+                enrichment_cost_usd=read_lifetime_cost_usd(),
+                last_refresh_at=last_refresh_at_iso(),
+                last_enrichment_completed_at=last_enrichment_completed_at_iso(),
+                enrichment_in_progress=enrichment_in_progress(),
+                database_ready=database_ready(),
+                refresh_in_progress=is_refresh_in_progress(),
+                export_base_url=configured_export_base_url(),
+                openrouter_unknown_attributes=read_openrouter_unknown_attributes(),
+                coding_benchmark_error=read_coding_benchmark_error(),
+            )
+        except Exception as e:
+            logger.exception("Failed to read app metadata")
+            raise HTTPException(status_code=500, detail=_CLIENT_ERROR_DETAIL) from e
+
+    @fastapi_app.get("/models", response_model=list[CombinedModel])
+    def get_models():
+        try:
+            return get_all_models()
+        except Exception as e:
+            logger.exception("Failed to retrieve models")
+            raise HTTPException(status_code=500, detail=_CLIENT_ERROR_DETAIL) from e
+
+    @fastapi_app.get("/export", response_model=ExportResponse)
+    def export():
+        """Return models, provider endpoints, and durable caches for a full local restore."""
+        _begin_export()
+        completed = False
+        try:
+            payload = build_export_response()
+            completed = True
+            return payload
+        except Exception as e:
+            logger.exception("Failed to export instance data")
+            raise HTTPException(status_code=500, detail=_CLIENT_ERROR_DETAIL) from e
+        finally:
+            _finish_export(completed=completed)
+
+    if public_api_enabled:
+        resolved_api_rpm = (
+            read_rate_limit_per_minute("PUBLIC_API_RATE_LIMIT_PER_MINUTE", DEFAULT_PUBLIC_API_RPM)
+            if public_api_rpm is None
+            else public_api_rpm
+        )
+        api_limiter = TokenBucketRateLimiter(
+            requests_per_minute=resolved_api_rpm,
+            burst=DEFAULT_PUBLIC_API_BURST,
+        )
+        public_sub_app = create_public_api_app(
+            rate_limit=RateLimitSummary(
+                requests_per_minute=api_limiter.requests_per_minute,
+                burst=api_limiter.burst,
+            )
+        )
+        rate_limited_public_app = RateLimitMiddleware(
+            public_sub_app,
+            limiter=api_limiter,
+            scope_label="public_api",
+            cors_allow_origin="*",
+        )
+        fastapi_app.mount("/v1", rate_limited_public_app)
+        logger.info(
+            "Public API enabled at /v1 (rate limit: %d req/min, burst %d)",
+            api_limiter.requests_per_minute,
+            api_limiter.burst,
+        )
+    else:
+        logger.info("Public API disabled (set ENABLE_PUBLIC_API=true to enable)")
+
+    if rate_limited_mcp is not None:
+        # Direct Routes avoid FastAPI/Starlette Mount 307 redirects on POST /mcp.
+        fastapi_app.router.routes.append(
+            Route("/mcp", endpoint=rate_limited_mcp, include_in_schema=False)
+        )
+        fastapi_app.router.routes.append(
+            Route("/mcp/", endpoint=rate_limited_mcp, include_in_schema=False)
+        )
+
+    return fastapi_app
 
 
-@app.get("/models", response_model=list[CombinedModel])
-def get_models():
-    try:
-        return get_all_models()
-    except Exception as e:
-        logger.exception("Failed to retrieve models")
-        raise HTTPException(status_code=500, detail=_CLIENT_ERROR_DETAIL) from e
-
-
-@app.get("/export", response_model=ExportResponse)
-def export():
-    """Return models, provider endpoints, and durable caches for a full local restore."""
-    _begin_export()
-    completed = False
-    try:
-        payload = build_export_response()
-        completed = True
-        return payload
-    except Exception as e:
-        logger.exception("Failed to export instance data")
-        raise HTTPException(status_code=500, detail=_CLIENT_ERROR_DETAIL) from e
-    finally:
-        _finish_export(completed=completed)
+app = create_app()
 
 
 if __name__ == "__main__":

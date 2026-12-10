@@ -42,6 +42,18 @@ services:
       TZ: "Etc/UTC"
       # Set to 1 to serve FastAPI /docs, /redoc, and /openapi.json.
       # ENABLE_API_DOCS: "1"
+      # Opt-in public machine API at /api/v1/* (includes /api/v1/docs and
+      # /api/v1/openapi.json, plus a footer link). Off by default. Set to true
+      # (or 1/yes/on) to enable; unset or set false to fully disable.
+      # ENABLE_PUBLIC_API: "true"
+      # Optional per-IP rate limit for /api/v1/* (requests/minute, default 60).
+      # PUBLIC_API_RATE_LIMIT_PER_MINUTE: "60"
+      # Opt-in built-in Streamable HTTP MCP server at /mcp (plus a footer link).
+      # Off by default. Set to true (or 1/yes/on) to enable; unset or set false
+      # to fully disable.
+      # ENABLE_MCP: "true"
+      # Optional per-IP rate limit for /mcp (requests/minute, default 30).
+      # MCP_RATE_LIMIT_PER_MINUTE: "30"
       # Optional. true omits the GitHub link. The page HTML does not include it.
       # Also 1, yes, on. Unset shows the link.
       # HIDE_GITHUB_LINK: "true"

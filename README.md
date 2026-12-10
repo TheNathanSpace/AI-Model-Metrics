@@ -1,4 +1,4 @@
-# AI Model Metrics!!
+# AI Model Metrics
 
 Consolidate multidimensional LLM metrics and benchmarks into a searchable platform.
 
@@ -68,7 +68,11 @@ cp .env.template .env
 | `LOG_FILE_COUNT` | | Max timestamped `DATA_DIR/logs/*.log` files. Oldest deleted on startup. `latest.log` is excluded. |
 | `BACKEND_HOST` | | FastAPI listen address (default `127.0.0.1` on the host). Containers use `0.0.0.0`. |
 | `BACKEND_PORT` | | FastAPI listen port (default `8000`) |
-| `ENABLE_API_DOCS` | no | `1` enables FastAPI `/docs`, `/redoc`, and `/openapi.json`. Off by default. The local `dev` profile turns it on. |
+| `ENABLE_API_DOCS` | no | `1` enables internal FastAPI `/docs`, `/redoc`, and `/openapi.json`. Off by default. The local `dev` profile turns it on. |
+| `ENABLE_PUBLIC_API` | no | `true` enables `/api/v1/*`, `/api/v1/docs`, `/api/v1/redoc`, `/api/v1/openapi.json`, and a footer link. Off by default. Also `1`, `yes`, `on`. |
+| `PUBLIC_API_RATE_LIMIT_PER_MINUTE` | no | Per-IP rate limit for `/api/v1/*` (requests/minute, default `60`, burst `20`). |
+| `ENABLE_MCP` | no | `true` enables the built-in Streamable HTTP MCP server at `/mcp` and a footer link. Off by default. Also `1`, `yes`, `on`. |
+| `MCP_RATE_LIMIT_PER_MINUTE` | no | Per-IP rate limit for `/mcp` (requests/minute, default `30`, burst `15`). |
 | `EXPORT_BASE_URL` | no | Public origin (`http://host:3030`, no path). See [Refresh](backend/README.md#refresh). |
 | `TZ` | no | IANA timezone for container log timestamps (default `Etc/UTC`). Example: `America/Denver`. |
 | `FRONTEND_PORT` | | Next.js listen port (default `3030`) |
@@ -77,6 +81,17 @@ cp .env.template .env
 | `COMPOSE_USER` | no | Compose `user:` as `uid:gid` (default `0:0`). Not read by the app. The data directory must be writable by that user. Dev profile: the source tree must be writable, and `.env` must be readable. |
 
 `.env` is gitignored. Local compose loads it with `env_file` and mounts it at `/app/.env`. The back-end reads the process environment first and fills gaps from a `.env` file (`python-dotenv`, or `--env-file` / `-e` / `LLM_RANKINGS_ENV_FILE`). Values already set in the environment are kept.
+
+## Public API and MCP
+
+Both surfaces are read-only and disabled by default. Enable independently in `docker-compose.yaml` or `.env`.
+
+| Surface | Flag | Path | Rate limit (default) |
+| --- | --- | --- | --- |
+| Public REST API | `ENABLE_PUBLIC_API=true` | `/api/v1/*` (docs: `/api/v1/docs`, schema: `/api/v1/openapi.json`) | `60` req/min per IP (`PUBLIC_API_RATE_LIMIT_PER_MINUTE`) |
+| MCP server (Streamable HTTP) | `ENABLE_MCP=true` | `/mcp` | `30` req/min per IP (`MCP_RATE_LIMIT_PER_MINUTE`) |
+
+Details: [`backend/README.md`](backend/README.md#public-api-and-mcp).
 
 ## Local build
 

@@ -85,13 +85,13 @@ Reuse `MultiSelectFilter`, `DateRangeFilter`, `NumberRangeFilter`, `TextFilter`,
 
 ## Footer
 
-Last refresh and enrichment cost sit at the bottom left ([UI-10](../docs/requirements.md#ui-10)). A warning icon beside the refresh time lists OpenRouter attributes the last live fetch ignored, and a coding-benchmark fetch error when one is stored ([UI-15](../docs/requirements.md#ui-15)).
+Last refresh and enrichment cost sit at the bottom left ([UI-10](../docs/requirements.md#ui-10)). A warning icon beside the refresh time lists OpenRouter attributes the last live fetch ignored, and a coding-benchmark fetch error when one is stored ([UI-15](../docs/requirements.md#ui-15)). When `ENABLE_PUBLIC_API` or `ENABLE_MCP` is enabled on the server, subtle `/api/v1/docs` and `/mcp` (click-to-copy) links appear alongside them; when disabled, they are omitted from the HTML.
 
 ## Running
 
 Commands: [root README](../README.md).
 
-The browser calls same-origin `/api/*`. [`proxy.ts`](proxy.ts) rewrites each request to `http://<BACKEND_HOST>:<BACKEND_PORT>`. Compose `dev` sets `BACKEND_HOST=backend`. `0.0.0.0` is mapped to `127.0.0.1` for same-container bind-all. Host and port are read per request, so Compose `environment:` overrides apply without a rebuild.
+The browser calls same-origin `/api/*`. [`proxy.ts`](proxy.ts) rewrites `/api/*` (stripping `/api`) and `/mcp` (preserving `/mcp`) to `http://<BACKEND_HOST>:<BACKEND_PORT>`. Compose `dev` sets `BACKEND_HOST=backend`. `0.0.0.0` is mapped to `127.0.0.1` for same-container bind-all. Host and port are read per request, so Compose `environment:` overrides apply without a rebuild.
 
 Optional host `npm` install (lint and API client regen): `../bin/setup-frontend.sh`.
 

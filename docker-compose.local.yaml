@@ -28,6 +28,11 @@ services:
       TZ: "${TZ:-Etc/UTC}"
       # true omits the GitHub link from the page. Unset shows it.
       HIDE_GITHUB_LINK: "${HIDE_GITHUB_LINK:-}"
+      # Opt-in public API (/api/v1/*) and MCP server (/mcp). Off by default.
+      ENABLE_PUBLIC_API: "${ENABLE_PUBLIC_API:-}"
+      PUBLIC_API_RATE_LIMIT_PER_MINUTE: "${PUBLIC_API_RATE_LIMIT_PER_MINUTE:-}"
+      ENABLE_MCP: "${ENABLE_MCP:-}"
+      MCP_RATE_LIMIT_PER_MINUTE: "${MCP_RATE_LIMIT_PER_MINUTE:-}"
     volumes:
       # HOST_DATA_DIR: absolute path to primary checkout data/ for worktree previews.
       - ${HOST_DATA_DIR:-./data}:/app/data
@@ -62,6 +67,11 @@ services:
       WATCHFILES_FORCE_POLLING: "true"
       # Interactive Swagger/ReDoc; off by default in prod (see ENABLE_API_DOCS).
       ENABLE_API_DOCS: "1"
+      # Opt-in public API (/api/v1/*) and MCP server (/mcp). Off by default.
+      ENABLE_PUBLIC_API: "${ENABLE_PUBLIC_API:-}"
+      PUBLIC_API_RATE_LIMIT_PER_MINUTE: "${PUBLIC_API_RATE_LIMIT_PER_MINUTE:-}"
+      ENABLE_MCP: "${ENABLE_MCP:-}"
+      MCP_RATE_LIMIT_PER_MINUTE: "${MCP_RATE_LIMIT_PER_MINUTE:-}"
     volumes:
       - ./backend:/app/backend
       - ${HOST_DATA_DIR:-./data}:/app/data
@@ -98,6 +108,9 @@ services:
       FRONTEND_PORT: "${FRONTEND_PORT:-3030}"
       # true omits the GitHub link from the page. Unset shows it.
       HIDE_GITHUB_LINK: "${HIDE_GITHUB_LINK:-}"
+      # Footer links follow these opt-in flags.
+      ENABLE_PUBLIC_API: "${ENABLE_PUBLIC_API:-}"
+      ENABLE_MCP: "${ENABLE_MCP:-}"
     volumes:
       - ./frontend:/app/frontend
       - frontend_node_modules:/app/frontend/node_modules

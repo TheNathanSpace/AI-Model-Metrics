@@ -20,7 +20,9 @@ function backendOrigin(): string {
 
 export function proxy(request: NextRequest) {
     const pathname = request.nextUrl.pathname;
-    const backendPath = pathname.replace(/^\/api/, "") || "/";
+    const backendPath = pathname.startsWith("/api")
+        ? pathname.replace(/^\/api/, "") || "/"
+        : pathname;
     const destination = new URL(
         `${backendPath}${request.nextUrl.search}`,
         backendOrigin(),
@@ -29,5 +31,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: "/api/:path*",
+    matcher: ["/api/:path*", "/mcp", "/mcp/:path*"],
 };

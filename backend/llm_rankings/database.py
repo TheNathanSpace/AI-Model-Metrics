@@ -2,6 +2,8 @@ import importlib
 import json
 import logging
 import os
+import threading
+from dataclasses import dataclass
 from pathlib import Path
 from typing import get_origin
 
@@ -35,9 +37,14 @@ def initialize_database(path: Path | None = None) -> DataBase:
 
     if already_exists:
         # Annoying workarounds for https://github.com/Phil997/pydantic-sqlite/issues/36
-        table_names = [n[0] for n in db._db.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()]
+        table_names = [
+            n[0]
+            for n in db._db.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()
+        ]
         logger.debug(f"Database tables: {table_names}")
-        base_models = db._db.execute('SELECT "table", modulename, pks FROM __basemodels__;').fetchall()
+        base_models = db._db.execute(
+            'SELECT "table", modulename, pks FROM __basemodels__;'
+        ).fetchall()
         for base_model in base_models:
             table: str = base_model[0]
             modulename: str = base_model[1]
@@ -49,7 +56,9 @@ def initialize_database(path: Path | None = None) -> DataBase:
 
             db._primary_keys[table] = pks[0]
 
-            tablebasemodel = TableBaseModel(table=table, basemodel_cls=getattr(my_module, classname), pks=pks)
+            tablebasemodel = TableBaseModel(
+                table=table, basemodel_cls=getattr(my_module, classname), pks=pks
+            )
             db._basemodels[table] = tablebasemodel
 
     return db
@@ -168,7 +177,11 @@ def update_enrichment_fields(models: list[CombinedModel]) -> None:
             if row.is_open_weights is None and source.is_open_weights is not None:
                 row.is_open_weights = source.is_open_weights
                 changed = True
-            if row.parameters_b is None and row.is_open_weights is True and source.parameters_b is not None:
+            if (
+                row.parameters_b is None
+                and row.is_open_weights is True
+                and source.parameters_b is not None
+            ):
                 row.parameters_b = source.parameters_b
                 changed = True
             if not changed:
@@ -219,6 +232,91 @@ def get_all_provider_endpoints() -> list[ModelProviderEndpoint]:
         return list(db("model_provider_endpoints"))
     finally:
         _close_database(db)
+
+
+@dataclass(frozen=True)
+class CatalogSnapshot:
+    """Read-only in-memory snapshot of the live SQLite catalog."""
+
+    models: tuple[CombinedModel, ...]
+    models_by_id: dict[str, CombinedModel]
+    endpoints_by_model_id: dict[str, tuple[ModelProviderEndpoint, ...]]
+    total_provider_endpoints: int
+
+
+_EMPTY_SNAPSHOT = CatalogSnapshot(
+    models=(),
+    models_by_id={},
+    endpoints_by_model_id={},
+    total_provider_endpoints=0,
+)
+
+_snapshot_lock = threading.Lock()
+_snapshot_cache_key: tuple[str, int, int] | None = None
+_snapshot_cache_value: CatalogSnapshot | None = None
+
+
+def invalidate_catalog_cache() -> None:
+    """Clear the cached read-only catalog snapshot."""
+    global _snapshot_cache_key, _snapshot_cache_value
+    with _snapshot_lock:
+        _snapshot_cache_key = None
+        _snapshot_cache_value = None
+
+
+def get_catalog_snapshot() -> CatalogSnapshot:
+    """Return a cached read-only catalog snapshot invalidated by DB file mtime/size."""
+    global _snapshot_cache_key, _snapshot_cache_value
+    path = get_database_path()
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return _EMPTY_SNAPSHOT
+
+    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    with _snapshot_lock:
+        if _snapshot_cache_key == key and _snapshot_cache_value is not None:
+            return _snapshot_cache_value
+
+    db: DataBase = initialize_database(path)
+    try:
+        models = tuple(model for model in _load_models(db) if not is_preset_model_id(model.id))
+        endpoints = (
+            list(db("model_provider_endpoints"))
+            if "model_provider_endpoints" in db._db.table_names()
+            else []
+        )
+    finally:
+        _close_database(db)
+
+    models_by_id = {model.id: model for model in models}
+    grouped: dict[str, list[ModelProviderEndpoint]] = {}
+    for endpoint in endpoints:
+        if endpoint.model_id in models_by_id:
+            grouped.setdefault(endpoint.model_id, []).append(endpoint)
+    endpoints_by_model_id = {model_id: tuple(rows) for model_id, rows in grouped.items()}
+    total_endpoints = sum(len(rows) for rows in endpoints_by_model_id.values())
+
+    snapshot = CatalogSnapshot(
+        models=models,
+        models_by_id=models_by_id,
+        endpoints_by_model_id=endpoints_by_model_id,
+        total_provider_endpoints=total_endpoints,
+    )
+    with _snapshot_lock:
+        _snapshot_cache_key = key
+        _snapshot_cache_value = snapshot
+    return snapshot
+
+
+def get_model_by_id(model_id: str) -> CombinedModel | None:
+    """Return a single catalog model by its OpenRouter id, or None."""
+    return get_catalog_snapshot().models_by_id.get(model_id)
+
+
+def get_provider_endpoints_for_model(model_id: str) -> tuple[ModelProviderEndpoint, ...]:
+    """Return all persisted provider endpoints for ``model_id``."""
+    return get_catalog_snapshot().endpoints_by_model_id.get(model_id, ())
 
 
 if __name__ == "__main__":

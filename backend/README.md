@@ -26,7 +26,7 @@ Vendored upstream OpenAPI: [`../api-docs/README.md`](../api-docs/README.md). Ref
 
 | Item | Detail |
 | --- | --- |
-| Spec | [`../api-docs/openapi-openrouter.json`](../api-docs/openapi-openrouter.json) from https://openrouter.ai/openapi.json |
+| Spec | [`../api-docs/openapi-openrouter.json`](../api-docs/openapi-openrouter.json) from <https://openrouter.ai/openapi.json> |
 | Reference | <https://openrouter.ai/docs/api/api-reference/models/get-models> |
 | Endpoints | `GET /models`, `GET /models/{author}/{slug}/endpoints` |
 | Auth | `Authorization: Bearer <api-key>` |
@@ -87,3 +87,39 @@ Commands: [root README](../README.md#refresh-model-data). Rebuild entry points: 
 - `/meta` returns the origin as `export_base_url`. A warning at the top of the page includes that origin and stays until the variable is removed and the process restarts. The next start downloads again while the variable is set.
 - A failed download is logged, and startup uses the normal refresh. The 24h refresh still runs later while the process stays up.
 - Development, when `database.db` is missing: `python -m llm_rankings.export`. Defaults to `https://llm.thenathan.space`. See [Import a development catalog](../README.md#import-a-development-catalog).
+
+## Public API and MCP
+
+Opt-in, read-only surfaces backed by the shared query engine (`llm_rankings/query.py`) and mtime/size-keyed SQLite snapshot cache (`llm_rankings/database.py`). Unset flags leave both unmounted (`404`); internal UI routes (`/models`, `/meta`, `/health`) stay active.
+
+### Public REST API (`ENABLE_PUBLIC_API=true`)
+
+Mounted at `/v1` on FastAPI (proxied at `/api/v1/*` by Next.js).
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/models` | Filter across all UI dimensions, compute `usage_cost` (`tokens_millions`), multi-sort (nulls always last), rank, and paginate |
+| `GET /api/v1/models/compare` | Side-by-side comparison of up to 20 model IDs (`id` repeatable or comma-separated) |
+| `GET /api/v1/models/{id}` | Full model details plus all persisted per-provider endpoints |
+| `GET /api/v1/models/{id}/providers` | All per-provider endpoints and p50/p75/p90/p99 stats for a model |
+| `GET /api/v1/filters` | Live creators (with counts), modalities, observed numeric/date ranges, and sort fields |
+| `GET /api/v1/meta` | Catalog readiness, refresh timestamp, counts, formulas, and active rate limit |
+| `GET /api/v1/docs`, `/redoc`, `/openapi.json` | Scoped OpenAPI 3.1 docs (excludes internal routes) |
+
+### MCP server (`ENABLE_MCP=true`)
+
+Stateless Streamable HTTP MCP server at `/mcp` (`llm_rankings/mcp_server.py`).
+
+| Kind | Names |
+| --- | --- |
+| Tools (read-only) | `search_models`, `get_model`, `compare_models`, `list_filters`, `get_catalog_status` |
+| Resources | `catalog://meta`, `catalog://filters` |
+
+### Rate limiting
+
+In-memory token-bucket middleware (`llm_rankings/rate_limit.py`) scoped to `/v1/*` and `/mcp` with proxy-aware client IP extraction (`CF-Connecting-IP`, `X-Real-IP`, `X-Forwarded-For`) and a 10× global safety ceiling. Emits `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `429` with `Retry-After` when exceeded.
+
+| Env var | Default | Burst |
+| --- | --- | --- |
+| `PUBLIC_API_RATE_LIMIT_PER_MINUTE` | `60` | `20` |
+| `MCP_RATE_LIMIT_PER_MINUTE` | `30` | `15` |

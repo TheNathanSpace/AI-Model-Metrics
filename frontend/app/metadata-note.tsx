@@ -2,6 +2,7 @@
 
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { IconButton, Tooltip } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
 
 function formatCostUsd(usd: number): string {
     return usd.toLocaleString(undefined, {
@@ -16,6 +17,21 @@ const metaPairStyle = {
     display: "inline-flex",
     alignItems: "baseline",
     columnGap: "0.85rem",
+} as const;
+
+const footerLinkStyle = {
+    color: "#1976d2",
+    textDecoration: "underline",
+} as const;
+
+const mcpCopyButtonStyle = {
+    ...footerLinkStyle,
+    background: "none",
+    border: "none",
+    padding: 0,
+    fontSize: "inherit",
+    lineHeight: "inherit",
+    cursor: "pointer",
 } as const;
 
 const REFRESH_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -116,6 +132,8 @@ export default function MetadataNote({
     enrichmentInProgress,
     unknownAttributes,
     codingBenchmarkError,
+    publicApiEnabled,
+    mcpEnabled,
 }: {
     loaded: boolean;
     costUsd: number;
@@ -124,7 +142,39 @@ export default function MetadataNote({
     enrichmentInProgress: boolean;
     unknownAttributes: string[];
     codingBenchmarkError: string | null;
+    publicApiEnabled: boolean;
+    mcpEnabled: boolean;
 }) {
+    const [mcpCopied, setMcpCopied] = useState(false);
+    const copyResetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+    );
+
+    useEffect(() => {
+        return () => {
+            if (copyResetTimer.current !== undefined) {
+                clearTimeout(copyResetTimer.current);
+            }
+        };
+    }, []);
+
+    const handleCopyMcpUrl = () => {
+        const endpoint = `${globalThis.location.origin}/mcp`;
+        void navigator.clipboard?.writeText(endpoint).then(
+            () => {
+                setMcpCopied(true);
+                if (copyResetTimer.current !== undefined) {
+                    clearTimeout(copyResetTimer.current);
+                }
+                copyResetTimer.current = setTimeout(() => {
+                    setMcpCopied(false);
+                    copyResetTimer.current = undefined;
+                }, 2000);
+            },
+            () => {},
+        );
+    };
+
     const refreshStale =
         loaded && isRefreshOlderThanTwoDays(lastRefreshAt, Date.now());
     const costDisplay = loaded ? formatCostUsd(costUsd) : "…";
@@ -194,6 +244,53 @@ export default function MetadataNote({
                 </span>
                 <span className="font-mono">{costDisplay}.</span>
             </span>
+            {publicApiEnabled && (
+                <span style={metaPairStyle}>
+                    <span
+                        className="font-casual"
+                        style={{ fontSize: "1.1rem" }}
+                    >
+                        API:
+                    </span>
+                    <a
+                        href="/api/v1/docs"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono"
+                        style={footerLinkStyle}
+                    >
+                        /api/v1/docs
+                    </a>
+                </span>
+            )}
+            {mcpEnabled && (
+                <span style={metaPairStyle}>
+                    <span
+                        className="font-casual"
+                        style={{ fontSize: "1.1rem" }}
+                    >
+                        MCP:
+                    </span>
+                    <Tooltip
+                        title={
+                            mcpCopied
+                                ? "Copied MCP endpoint URL"
+                                : "Streamable HTTP MCP endpoint. Click to copy URL."
+                        }
+                        enterDelay={200}
+                    >
+                        <button
+                            type="button"
+                            onClick={handleCopyMcpUrl}
+                            aria-label="Copy MCP endpoint URL"
+                            className="font-mono"
+                            style={mcpCopyButtonStyle}
+                        >
+                            {mcpCopied ? "copied" : "/mcp"}
+                        </button>
+                    </Tooltip>
+                </span>
+            )}
         </div>
     );
 }
