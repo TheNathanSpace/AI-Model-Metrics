@@ -93,6 +93,12 @@ export type CombinedModel = {
      */
     url_openrouter?: string | null;
     /**
+     * Url Artificial Analysis
+     *
+     * Matched Artificial Analysis model page
+     */
+    url_artificial_analysis?: string | null;
+    /**
      * Knowledge Cutoff
      */
     knowledge_cutoff?: number | null;

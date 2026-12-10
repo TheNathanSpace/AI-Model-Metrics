@@ -26,6 +26,8 @@ services:
       # Image must listen on all interfaces; host .env often uses 127.0.0.1 for tooling.
       BACKEND_HOST: "0.0.0.0"
       TZ: "${TZ:-Etc/UTC}"
+      # true omits the GitHub link from the page. Unset shows it.
+      HIDE_GITHUB_LINK: "${HIDE_GITHUB_LINK:-}"
     volumes:
       # HOST_DATA_DIR: absolute path to primary checkout data/ for worktree previews.
       - ${HOST_DATA_DIR:-./data}:/app/data
@@ -94,6 +96,8 @@ services:
       TZ: "${TZ:-Etc/UTC}"
       BACKEND_PORT: "${BACKEND_PORT:-8000}"
       FRONTEND_PORT: "${FRONTEND_PORT:-3030}"
+      # true omits the GitHub link from the page. Unset shows it.
+      HIDE_GITHUB_LINK: "${HIDE_GITHUB_LINK:-}"
     volumes:
       - ./frontend:/app/frontend
       - frontend_node_modules:/app/frontend/node_modules

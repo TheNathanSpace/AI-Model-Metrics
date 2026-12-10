@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-06 — Back and Forward restore filters
-**Latest change:** Browser Back and Forward restore the previous filter, sort, and pin setup. Typing or dragging a range stays one history entry until the edit pauses.
+**Last updated:** 2026-12-09 — Fit table columns, link AA benchmarks, and add HIDE_GITHUB_LINK
+**Latest change:** Sized table columns to headers and content (with Name filling leftover 1080p width, Input fitting all five modality icons, and Cutoff shortened with tooltip), linked Intelligence and Coding cells to Artificial Analysis, and added `HIDE_GITHUB_LINK` to omit the GitHub link server-side.
 
 ## Pickup
 
@@ -17,24 +17,24 @@
 
 ## UI map (filters vs columns)
 
-Reset all of these dang modifiers is first in the left column. Pin all filtered models and Clear pins share the next row, each half that column. The missing-values switch follows. Off drops a model missing a value only when that filter is narrowed, selected, or filled in. A full-span range is not active. With no active filters, off changes nothing. A ? beside the switch states this. Panel filters follow this column order. The missing-values switch stays first. Rank has no filter.
+Reset all of these dang modifiers is first in the left column. Pin all filtered models and Clear pins share the next row, each half that column. The missing-values switch follows. Off drops a model missing a value only when that filter is narrowed, selected, or filled in. A full-span range is not active. With no active filters, off changes nothing. A ? beside the switch states this. Panel filters follow this column order. The missing-values switch stays first. Rank has no filter. Each column's default width is its header label. Name fits 90% of loaded cells, then fills the leftover width of a 1920px-wide page. Input fits all five modality icons. Sortable columns also include the sort icon. The pin column fits the pin control.
 
 | Dimension | Column | Dedicated filter | Requirement |
 | --- | --- | --- | --- |
 | Pin | yes (pin control; not sortable) | yes (hide unpinned; Pin all filtered models adds the current rows; Clear pins empties the set). Pins stay in the table through other filters, and stay first unless a non-default sort is active | [UI-14](requirements.md#ui-14) |
-| Rank | yes (1, 2, 3… in the current sort, across pages; blank when `sort=none`; not sortable) | no | [UI-16](requirements.md#ui-16) |
+| Rank | yes when a sort is active (1, 2, 3… in the current sort, across pages; hidden when `sort=none`; not sortable) | no | [UI-16](requirements.md#ui-16) |
 | Name | yes (links to the OpenRouter page) | yes (name/slug search; punctuation ignored; whole numbers; comma OR; `-` exclude; resizable field) | [QRY-13](requirements.md#qry-13), [UI-05](requirements.md#ui-05) |
-| Input / output modalities | yes (Lucide icons, OpenRouter colors, filter-option order; tooltip lists the names). Transcription and embeddings use a darker shade of those colors | yes (after Name) | [QRY-08](requirements.md#qry-08), [QRY-09](requirements.md#qry-09), [UI-04](requirements.md#ui-04) |
+| Input / output modalities | yes (Lucide icons, OpenRouter colors, filter-option order; tooltip lists the names). Input fits all five icons. Transcription and embeddings use a darker shade of those colors | yes (after Name) | [QRY-08](requirements.md#qry-08), [QRY-09](requirements.md#qry-09), [UI-04](requirements.md#ui-04) |
 | Open weights | yes | yes (switch) | [QRY-11](requirements.md#qry-11), [UI-09](requirements.md#ui-09) |
 | Size | yes (thousands through 900k, e.g. `400k`; millions through 900M, e.g. `500M`; billions through 900B, e.g. `410B`; trillions above that, e.g. `1T`; 100–900 of a unit rounds to the nearest 10; tooltip is the parameter count) | yes (range) | [QRY-12](requirements.md#qry-12), [UI-09](requirements.md#ui-09) |
-| Intelligence | yes (Intelligence / Coding). Coding is 60% FrontierCode 2.0 and 40% Terminal-Bench 4.0. The header tooltip states that blend. A Coding cell hover shows `FrontierCode 2.0 / Terminal-Bench 4.0: <frontier> / <terminal>` beside that cell when both inputs are stored. Intelligence is the single OpenRouter index | yes (two range filters) | [QRY-01](requirements.md#qry-01) |
+| Intelligence | yes (Intelligence / Coding). Coding is 60% FrontierCode 2.0 and 40% Terminal-Bench 4.0. The header tooltip states that blend. A Coding cell hover shows `FrontierCode 2.0 / Terminal-Bench 4.0: <frontier> / <terminal>` beside that cell when both inputs are stored. Intelligence is the single OpenRouter index. Both cells link to the model's Artificial Analysis page when `url_artificial_analysis` is stored | yes (two range filters) | [QRY-01](requirements.md#qry-01) |
 | Context length | yes (thousands through 900k, e.g. `130k`; millions above that, e.g. `1M`; 100–900 of a unit rounds to the nearest 10; tooltip is the token count) | yes | [QRY-04](requirements.md#qry-04) |
 | Usage cost | yes, when a positive token count is entered (left of input cost; cell is cents; hover is the full fractional dollars) | token-count box, then a cost range (labels are cents; thumb and endpoint hover is the full fractional dollars) | [UI-11](requirements.md#ui-11) |
 | Input / output cost | yes (chosen provider; header tooltip: per million tokens) | yes | [QRY-02](requirements.md#qry-02), [UI-06](requirements.md#ui-06) |
 | Throughput | yes (chosen provider p50, last 30 minutes) | yes | [QRY-03](requirements.md#qry-03), [UI-06](requirements.md#ui-06) |
 | Latency | yes (chosen provider p50, seconds, last 30 minutes; tooltip is milliseconds, e.g. `4,180 ms`) | yes | [UI-06](requirements.md#ui-06) |
 | Creation date | yes | yes | [QRY-05](requirements.md#qry-05) |
-| Knowledge cutoff | yes | yes | [QRY-07](requirements.md#qry-07) |
+| Knowledge cutoff | yes (header Cutoff; tooltip Knowledge Cutoff) | yes | [QRY-07](requirements.md#qry-07) |
 | Creator | yes (`Author:` prefix, else a leading word that starts the slug, else the title-cased slug) | yes | [QRY-06](requirements.md#qry-06) |
 
 ## Next session

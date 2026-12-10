@@ -22,7 +22,7 @@ import { orderFilteredModels } from "@/app/filters/order-models";
 import { useModelFilters } from "@/app/filters/use-model-filters";
 import { useSyncTableQuery } from "@/app/filters/use-sync-table-query";
 import Titles from "@/app/titles";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 const POPULATING_MESSAGE =
     "The models database is still being populated. Check back in a little (or maybe a lot) while.";
@@ -55,12 +55,15 @@ export default function ModelTable({
     models,
     populating = false,
     initialQuery,
+    githubLink,
 }: {
     models: CombinedModel[];
     /** True while the first (or an in-flight) DB rebuild has nothing to show yet. */
     populating?: boolean;
     /** Query string from the first request, used to restore a shared setup. */
     initialQuery: PageSearchQuery;
+    /** Server-rendered GitHub link. Omitted when the server hides it. */
+    githubLink: ReactNode;
 }) {
     const [initialSetup] = useState(() => {
         const parsed = parseTableQuery(initialQuery);
@@ -176,11 +179,16 @@ export default function ModelTable({
     }, [orderedRows, sortModel]);
     const columns = useMemo(
         () =>
-            columnsForTokenMillions(tokenMillions, {
-                pinnedIds: pinnedIdSet,
-                onTogglePin: togglePin,
-            }),
-        [tokenMillions, pinnedIdSet, togglePin],
+            columnsForTokenMillions(
+                tokenMillions,
+                {
+                    pinnedIds: pinnedIdSet,
+                    onTogglePin: togglePin,
+                },
+                sortModel.length > 0,
+                models,
+            ),
+        [tokenMillions, pinnedIdSet, togglePin, sortModel.length, models],
     );
 
     const emptyMessage = useMemo(() => {
@@ -228,7 +236,7 @@ export default function ModelTable({
                         overflow: "hidden",
                     }}
                 >
-                    <Titles onReset={resetModifiers} />
+                    <Titles onReset={resetModifiers} githubLink={githubLink} />
                 </div>
                 <div
                     style={{

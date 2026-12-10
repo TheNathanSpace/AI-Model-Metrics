@@ -1,15 +1,15 @@
 "use client";
 
-import { Link, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
 import {
     type CSSProperties,
     type MouseEvent,
+    type ReactNode,
     useLayoutEffect,
     useRef,
     useState,
 } from "react";
 import type { SxProps, Theme } from "@mui/material/styles";
-import GithubLogo from "@/app/github-logo";
 
 const railStyle: CSSProperties = {
     display: "flex",
@@ -93,19 +93,27 @@ function largestFit(
     return best;
 }
 
-export default function Titles({ onReset }: { onReset: () => void }) {
+export default function Titles({
+    onReset,
+    githubLink,
+}: {
+    onReset: () => void;
+    /** Server-rendered GitHub link. Omitted when the server hides it. */
+    githubLink: ReactNode;
+}) {
     const railRef = useRef<HTMLElement>(null);
     const titleRef = useRef<HTMLAnchorElement>(null);
     const goalRef = useRef<HTMLParagraphElement>(null);
-    const linkRef = useRef<HTMLAnchorElement>(null);
+    const linkRef = useRef<HTMLDivElement>(null);
     const [sizes, setSizes] = useState<FontSizes | null>(null);
+    const showGithubLink = Boolean(githubLink);
 
     useLayoutEffect(() => {
         const rail = railRef.current;
         const title = titleRef.current;
         const goal = goalRef.current;
         const link = linkRef.current;
-        if (!rail || !title || !goal || !link) {
+        if (!rail || !title || !goal || (showGithubLink && !link)) {
             return;
         }
 
@@ -132,20 +140,24 @@ export default function Titles({ onReset }: { onReset: () => void }) {
             );
             title.style.height = "auto";
             title.style.maxHeight = "none";
-            const linkFit = largestFit(
-                link,
-                innerHeight * 0.22,
-                innerWidth,
-                false,
-            );
-            const linkSize = Math.min(titleSize, linkFit);
-            link.style.fontSize = `${linkSize}px`;
-            link.style.height = "auto";
-            link.style.maxHeight = "none";
+            let linkSize = 0;
+            if (link) {
+                const linkFit = largestFit(
+                    link,
+                    innerHeight * 0.22,
+                    innerWidth,
+                    false,
+                );
+                linkSize = Math.min(titleSize, linkFit);
+                link.style.fontSize = `${linkSize}px`;
+                link.style.height = "auto";
+                link.style.maxHeight = "none";
+            }
+            const linkHeight = link ? link.getBoundingClientRect().height : 0;
             const used =
                 title.getBoundingClientRect().height +
-                link.getBoundingClientRect().height +
-                gap * 2;
+                linkHeight +
+                gap * (link ? 2 : 1);
             const goalRoom = Math.max(8, innerHeight - used);
             const goalFit = largestFit(goal, goalRoom, innerWidth, true);
             const goalSize = Math.max(8, Math.round(goalFit * TAGLINE_SCALE));
@@ -165,14 +177,20 @@ export default function Titles({ onReset }: { onReset: () => void }) {
         const observer = new ResizeObserver(fit);
         observer.observe(rail);
         return () => observer.disconnect();
-    }, []);
+    }, [showGithubLink]);
 
     const titleFont = sizes ? `${sizes.title}px` : "2.6rem";
     const goalFont = sizes ? `${sizes.goal}px` : "1.15rem";
     const linkFont = sizes ? `${sizes.link}px` : "1.05rem";
 
     return (
-        <header ref={railRef} style={railStyle}>
+        <header
+            ref={railRef}
+            style={{
+                ...railStyle,
+                justifyContent: showGithubLink ? "space-between" : "flex-start",
+            }}
+        >
             <Typography
                 ref={titleRef}
                 component="a"
@@ -222,34 +240,20 @@ export default function Titles({ onReset }: { onReset: () => void }) {
                 The goal is to consolidate multidimensional LLM metrics and
                 benchmarks into a searchable platform.
             </Typography>
-            <Link
-                ref={linkRef}
-                href="https://github.com/TheNathanSpace/AI-Model-Metrics"
-                color="inherit"
-                className="side-brand-link font-mono!"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                    ...lineStyle,
-                    fontSize: linkFont,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    columnGap: "0.35em",
-                    width: "max-content",
-                    maxWidth: "100%",
-                    whiteSpace: "nowrap",
-                }}
-            >
-                <Typography
-                    component="span"
-                    variant="h6"
-                    sx={textSx}
-                    className="font-mono!"
+            {showGithubLink ? (
+                <div
+                    ref={linkRef}
+                    style={{
+                        ...lineStyle,
+                        fontSize: linkFont,
+                        width: "max-content",
+                        maxWidth: "100%",
+                        whiteSpace: "nowrap",
+                    }}
                 >
-                    View on GitHub
-                </Typography>
-                <GithubLogo />
-            </Link>
+                    {githubLink}
+                </div>
+            ) : undefined}
         </header>
     );
 }

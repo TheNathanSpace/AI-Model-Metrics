@@ -1,7 +1,7 @@
 "use client";
 
 import ModelTable from "@/app/model-table";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
     CombinedModel,
     getMetaMetaGet,
@@ -23,8 +23,11 @@ const META_POLL_MS = 60_000;
 
 export default function Home({
     initialQuery,
+    githubLink,
 }: {
     initialQuery: PageSearchQuery;
+    /** Server-rendered GitHub link. Omitted when the server hides it. */
+    githubLink: ReactNode;
 }) {
     const [models, setModels] = useState<CombinedModel[]>([]);
     const [populating, setPopulating] = useState(false);
@@ -169,6 +172,7 @@ export default function Home({
                     models={models}
                     populating={populating}
                     initialQuery={initialQuery}
+                    githubLink={githubLink}
                 />
             </div>
             <div style={{ flex: "0 0 auto", width: "100%" }}>

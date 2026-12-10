@@ -72,6 +72,7 @@ cp .env.template .env
 | `EXPORT_BASE_URL` | no | Public origin (`http://host:3030`, no path). See [Refresh](backend/README.md#refresh). |
 | `TZ` | no | IANA timezone for container log timestamps (default `Etc/UTC`). Example: `America/Denver`. |
 | `FRONTEND_PORT` | | Next.js listen port (default `3030`) |
+| `HIDE_GITHUB_LINK` | no | `true` omits the GitHub link. The page HTML does not include it. Also `1`, `yes`, `on`. Unset shows the link. |
 | `COMPOSE_PROFILES` | local Compose | `prod` (default) or `dev` (hot reload) |
 | `COMPOSE_USER` | no | Compose `user:` as `uid:gid` (default `0:0`). Not read by the app. The data directory must be writable by that user. Dev profile: the source tree must be writable, and `.env` must be readable. |
 

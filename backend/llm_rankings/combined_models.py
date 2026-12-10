@@ -17,6 +17,8 @@ class CombinedModel(CombinedModelBase):
     created: float | None = None
 
     url_openrouter: str | None = None
+    # Matched Artificial Analysis model page, when the coding-benchmark fetch found one.
+    url_artificial_analysis: str | None = None
 
     # Milliseconds since epoch
     knowledge_cutoff: float | None = None

@@ -42,6 +42,9 @@ services:
       TZ: "Etc/UTC"
       # Set to 1 to serve FastAPI /docs, /redoc, and /openapi.json.
       # ENABLE_API_DOCS: "1"
+      # Optional. true omits the GitHub link. The page HTML does not include it.
+      # Also 1, yes, on. Unset shows the link.
+      # HIDE_GITHUB_LINK: "true"
       # Optional. Public origin of another running instance. On each start, this
       # process replaces its database and caches from that instance's
       # /api/export snapshot. The page shows a warning until this is removed

@@ -12,6 +12,7 @@ import { ReactNode } from "react";
  * stay visible on the white table.
  */
 const ICON_SIZE = 16;
+const ICON_GAP_PX = 2;
 
 const MODALITY_COLOR: Record<string, string> = {
     text: "#0088FE",
@@ -127,6 +128,30 @@ function modalityNames(value: unknown): string[] {
     return value.filter((item): item is string => typeof item === "string");
 }
 
+function shownModalities(
+    modalities: unknown,
+    order: readonly string[],
+): string[] {
+    const present = new Set(modalityNames(modalities));
+    return order.filter(
+        (name) => present.has(name) && MODALITY_ICON[name] !== undefined,
+    );
+}
+
+/** Width of the input-modality icon row, before cell padding. */
+function inputModalityIconRowWidth(modalities: unknown): number {
+    const count = shownModalities(modalities, INPUT_MODALITY_OPTIONS).length;
+    if (count === 0) {
+        return 0;
+    }
+    return count * ICON_SIZE + (count - 1) * ICON_GAP_PX;
+}
+
+/** Width of all five input modality icons, before cell padding. */
+export function allInputModalityIconRowWidth(): number {
+    return inputModalityIconRowWidth(INPUT_MODALITY_OPTIONS);
+}
+
 /** Icons in option order. Tooltip is the modality names. */
 export function ModalityIcons({
     modalities,
@@ -135,10 +160,7 @@ export function ModalityIcons({
     modalities: unknown;
     order: readonly string[];
 }) {
-    const present = new Set(modalityNames(modalities));
-    const shown = order.filter(
-        (name) => present.has(name) && MODALITY_ICON[name] !== undefined,
-    );
+    const shown = shownModalities(modalities, order);
     if (shown.length === 0) {
         return <span />;
     }
@@ -150,7 +172,7 @@ export function ModalityIcons({
                 style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: 2,
+                    gap: ICON_GAP_PX,
                 }}
             >
                 {shown.map((name) => (
@@ -165,10 +187,7 @@ export function ModalityIcons({
 
 export function InputModalityIcons({ modalities }: { modalities: unknown }) {
     return (
-        <ModalityIcons
-            modalities={modalities}
-            order={INPUT_MODALITY_OPTIONS}
-        />
+        <ModalityIcons modalities={modalities} order={INPUT_MODALITY_OPTIONS} />
     );
 }
 
