@@ -5,11 +5,13 @@ import { columnsForTokenMillions } from "@/app/columns";
 import { parseTokenMillions } from "@/app/usage-cost";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import MobileFiltersDialog from "@/app/filters/mobile-filters-dialog";
 import ModelFilters from "@/app/filters/model-filters";
 import {
     DEFAULT_TABLE_SORT,
     PageSearchQuery,
     parseTableQuery,
+    serializeTableQuery,
     sortModelForTokenCount,
     TableQueryState,
     TableSortItem,
@@ -17,15 +19,66 @@ import {
 import {
     createInitialUserChoices,
     resolveFilters,
+    UserFilterChoices,
 } from "@/app/filters/filter-types";
 import { orderFilteredModels } from "@/app/filters/order-models";
 import { useModelFilters } from "@/app/filters/use-model-filters";
 import { useSyncTableQuery } from "@/app/filters/use-sync-table-query";
+import MobileHeader from "@/app/mobile-header";
+import MobileModelList from "@/app/mobile-model-list";
 import Titles from "@/app/titles";
+import { useMediaQuery } from "@mui/material";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 const POPULATING_MESSAGE =
     "The models database is still being populated. Check back in a little (or maybe a lot) while.";
+
+function countActivePopupFilters(
+    choices: UserFilterChoices,
+    tokenMillions: number | undefined,
+): number {
+    let count = 0;
+    if (!choices.includeMissing) {
+        count += 1;
+    }
+    if (choices.openWeightsOnly) {
+        count += 1;
+    }
+    if (choices.pinnedOnly) {
+        count += 1;
+    }
+    if (choices.creators.length > 0) {
+        count += 1;
+    }
+    if (choices.inputModalities.length > 0) {
+        count += 1;
+    }
+    if (choices.outputModalities.length > 0) {
+        count += 1;
+    }
+    if (tokenMillions !== undefined) {
+        count += 1;
+    }
+    const ranges = [
+        choices.parametersB,
+        choices.intelligenceIndex,
+        choices.codingIndex,
+        choices.contextLength,
+        choices.usageCost,
+        choices.pricingInput,
+        choices.pricingOutput,
+        choices.throughput,
+        choices.latencyMs,
+        choices.creationDate,
+        choices.knowledgeCutoff,
+    ];
+    for (const range of ranges) {
+        if (range !== undefined) {
+            count += 1;
+        }
+    }
+    return count;
+}
 
 function makeNoRowsOverlay(message: string) {
     return function NoRowsOverlay() {
@@ -56,6 +109,8 @@ export default function ModelTable({
     populating = false,
     initialQuery,
     githubLink,
+    mobileGithubLink,
+    mobileFooter,
 }: {
     models: CombinedModel[];
     /** True while the first (or an in-flight) DB rebuild has nothing to show yet. */
@@ -64,7 +119,13 @@ export default function ModelTable({
     initialQuery: PageSearchQuery;
     /** Server-rendered GitHub link. Omitted when the server hides it. */
     githubLink: ReactNode;
+    /** Server-rendered icon-only GitHub link for the mobile header. */
+    mobileGithubLink?: ReactNode;
+    /** Footer rendered at the end of the scrollable mobile list. */
+    mobileFooter?: ReactNode;
 }) {
+    const isMobile = useMediaQuery("(max-width: 899px)");
+    const [filtersDialogOpen, setFiltersDialogOpen] = useState(false);
     const [initialSetup] = useState(() => {
         const parsed = parseTableQuery(initialQuery);
         return {
@@ -201,13 +262,104 @@ export default function ModelTable({
         return "No rows match your current filters.";
     }, [models.length, populating]);
 
+    const handleTokenMillionsChange = useCallback((value: string) => {
+        setTokenMillionsText(value);
+        setSortModel((previous) =>
+            sortModelForTokenCount(previous, parseTokenMillions(value)),
+        );
+    }, []);
+    const activePopupFilterCount = useMemo(
+        () => countActivePopupFilters(userChoices, tokenMillions),
+        [userChoices, tokenMillions],
+    );
+    const mobilePaginationKey = useMemo(
+        () =>
+            `${serializeTableQuery({
+                choices: userChoices,
+                tokenMillionsText,
+                sortModel,
+                pinnedIds: [],
+            })}:${gridRevision}`,
+        [userChoices, tokenMillionsText, sortModel, gridRevision],
+    );
+
     const noRowsOverlay = useMemo(
         () => makeNoRowsOverlay(emptyMessage),
         [emptyMessage],
     );
 
+    if (isMobile) {
+        return (
+            <div
+                className="mobile-only-shell"
+                style={{
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: 0,
+                }}
+            >
+                <MobileHeader
+                    mobileGithubLink={mobileGithubLink}
+                    nameQuery={filters.nameQuery}
+                    onNameQueryChange={(nameQuery) => {
+                        setFilters((previous) => ({
+                            ...previous,
+                            nameQuery,
+                        }));
+                    }}
+                    onReset={resetModifiers}
+                    activePopupFilterCount={activePopupFilterCount}
+                    onOpenFilters={() => {
+                        setFiltersDialogOpen(true);
+                    }}
+                    sortModel={sortModel}
+                    onSortModelChange={setSortModel}
+                    tokenMillions={tokenMillions}
+                    totalShownCount={rows.length}
+                    pinnedCount={pinnedIds.length}
+                    pinnedOnly={filters.pinnedOnly}
+                    onTogglePinnedOnly={() => {
+                        setFilters((previous) => ({
+                            ...previous,
+                            pinnedOnly: !previous.pinnedOnly,
+                        }));
+                    }}
+                />
+                <MobileModelList
+                    rows={rows}
+                    pinnedIds={pinnedIdSet}
+                    onTogglePin={togglePin}
+                    tokenMillions={tokenMillions}
+                    activeSortField={sortModel[0]?.field}
+                    emptyMessage={emptyMessage}
+                    paginationResetKey={mobilePaginationKey}
+                    footer={mobileFooter}
+                />
+                <MobileFiltersDialog
+                    open={filtersDialogOpen}
+                    onClose={() => {
+                        setFiltersDialogOpen(false);
+                    }}
+                    bounds={bounds}
+                    filters={filters}
+                    setFilters={setFilters}
+                    tokenMillions={tokenMillionsText}
+                    onTokenMillionsChange={handleTokenMillionsChange}
+                    onResetModifiers={resetModifiers}
+                    resetKey={filterResetKey}
+                    onPinFiltered={pinFiltered}
+                    onClearPins={clearPins}
+                    totalShownCount={rows.length}
+                />
+            </div>
+        );
+    }
+
     return (
         <div
+            className="desktop-only-shell"
             style={{
                 width: "100%",
                 height: "100%",
@@ -253,15 +405,7 @@ export default function ModelTable({
                             filters={filters}
                             setFilters={setFilters}
                             tokenMillions={tokenMillionsText}
-                            onTokenMillionsChange={(value) => {
-                                setTokenMillionsText(value);
-                                setSortModel((previous) =>
-                                    sortModelForTokenCount(
-                                        previous,
-                                        parseTokenMillions(value),
-                                    ),
-                                );
-                            }}
+                            onTokenMillionsChange={handleTokenMillionsChange}
                             onResetModifiers={resetModifiers}
                             resetKey={filterResetKey}
                             onPinFiltered={pinFiltered}

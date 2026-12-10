@@ -29,7 +29,15 @@ export default function MultiSelectFilter(
                     }}
                     disableCloseOnSelect={true}
                     renderInput={(parameters) => (
-                        <TextField {...parameters} label={label} />
+                        <TextField
+                            {...parameters}
+                            label={label}
+                            sx={{
+                                "& .MuiInputBase-input": {
+                                    fontSize: { xs: "1rem", md: "inherit" },
+                                },
+                            }}
+                        />
                     )}
                     filterSelectedOptions={true}
                     fullWidth={true}

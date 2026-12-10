@@ -24,12 +24,15 @@ const META_POLL_MS = 60_000;
 export default function Home({
     initialQuery,
     githubLink,
+    mobileGithubLink,
     publicApiEnabled,
     mcpEnabled,
 }: {
     initialQuery: PageSearchQuery;
     /** Server-rendered GitHub link. Omitted when the server hides it. */
     githubLink: ReactNode;
+    /** Server-rendered icon-only GitHub link for the mobile header. */
+    mobileGithubLink: ReactNode;
     publicApiEnabled: boolean;
     mcpEnabled: boolean;
 }) {
@@ -155,6 +158,20 @@ export default function Home({
         };
     }, []);
 
+    const footerNote = (
+        <MetadataNote
+            loaded={metaLoaded}
+            costUsd={costUsd}
+            lastRefreshAt={lastRefreshAt}
+            lastEnrichmentAt={lastEnrichmentAt}
+            enrichmentInProgress={enrichmentInProgress}
+            unknownAttributes={unknownAttributes}
+            codingBenchmarkError={codingBenchmarkError}
+            publicApiEnabled={publicApiEnabled}
+            mcpEnabled={mcpEnabled}
+        />
+    );
+
     return (
         <div
             style={{
@@ -162,6 +179,7 @@ export default function Home({
                 height: "100%",
                 display: "flex",
                 flexDirection: "column",
+                minHeight: 0,
             }}
         >
             {exportBaseUrl && <ExportBanner baseUrl={exportBaseUrl} />}
@@ -177,20 +195,15 @@ export default function Home({
                     populating={populating}
                     initialQuery={initialQuery}
                     githubLink={githubLink}
+                    mobileGithubLink={mobileGithubLink}
+                    mobileFooter={footerNote}
                 />
             </div>
-            <div style={{ flex: "0 0 auto", width: "100%" }}>
-                <MetadataNote
-                    loaded={metaLoaded}
-                    costUsd={costUsd}
-                    lastRefreshAt={lastRefreshAt}
-                    lastEnrichmentAt={lastEnrichmentAt}
-                    enrichmentInProgress={enrichmentInProgress}
-                    unknownAttributes={unknownAttributes}
-                    codingBenchmarkError={codingBenchmarkError}
-                    publicApiEnabled={publicApiEnabled}
-                    mcpEnabled={mcpEnabled}
-                />
+            <div
+                className="desktop-only-shell"
+                style={{ flex: "0 0 auto", width: "100%" }}
+            >
+                {footerNote}
             </div>
         </div>
     );

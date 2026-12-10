@@ -40,6 +40,11 @@ export default function TextFilter(properties: Readonly<TextFilterProperties>) {
                     size="small"
                     multiline={resizable}
                     minRows={resizable ? 1 : undefined}
+                    sx={{
+                        "& .MuiInputBase-input": {
+                            fontSize: { xs: "1rem", md: "inherit" },
+                        },
+                    }}
                     slotProps={
                         resizable
                             ? {

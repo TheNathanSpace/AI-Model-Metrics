@@ -1,6 +1,12 @@
 import HelpOutlineIcon from "@mui/icons-material/HelpOutlined";
-import { IconButton, Tooltip, Typography } from "@mui/material";
-import { ReactNode } from "react";
+import {
+    Box,
+    ClickAwayListener,
+    IconButton,
+    Tooltip,
+    Typography,
+} from "@mui/material";
+import { ReactNode, useState } from "react";
 import { MuiFontCasual } from "@/app/mui-font";
 import { toTitleCase } from "@/app/utility";
 
@@ -18,35 +24,54 @@ export function FilterHelp({
     label: string;
     help: ReactNode;
 }>) {
+    const [open, setOpen] = useState(false);
+
     return (
-        <Tooltip
-            title={help}
-            enterDelay={200}
-            slotProps={{
-                tooltip: {
-                    sx: {
-                        maxWidth: 320,
-                        whiteSpace: "pre-line",
-                    },
-                },
+        <ClickAwayListener
+            onClickAway={() => {
+                setOpen(false);
             }}
         >
-            <IconButton
-                size="small"
-                aria-label={label}
-                sx={{ p: 0.25 }}
-                onMouseDown={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }}
-                onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }}
-            >
-                <HelpOutlineIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-        </Tooltip>
+            <span style={{ display: "inline-flex" }}>
+                <Tooltip
+                    open={open}
+                    onClose={() => {
+                        setOpen(false);
+                    }}
+                    onOpen={() => {
+                        setOpen(true);
+                    }}
+                    title={help}
+                    enterDelay={200}
+                    disableTouchListener
+                    slotProps={{
+                        tooltip: {
+                            sx: {
+                                maxWidth: "min(320px, calc(100vw - 32px))",
+                                whiteSpace: "pre-line",
+                            },
+                        },
+                    }}
+                >
+                    <IconButton
+                        size="small"
+                        aria-label={label}
+                        sx={{ p: 0.25 }}
+                        onMouseDown={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }}
+                        onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setOpen((previous) => !previous);
+                        }}
+                    >
+                        <HelpOutlineIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                </Tooltip>
+            </span>
+        </ClickAwayListener>
     );
 }
 
@@ -60,30 +85,51 @@ export default function FilterOption(
     return (
         <div className="w-full break-inside-avoid">
             <div className={"left-aligned pt-4 pl-1 pr-1 w-full"}>
-                <div className="flex flex-row items-center w-full">
-                    <MuiFontCasual style={{ flex: "0 0 25%", minWidth: 0 }}>
-                        <div className="flex flex-row items-center gap-0.5">
-                            <Typography
-                                variant="body1"
-                                sx={{
-                                    overflowWrap: "break-word",
-                                    lineHeight: 1.15,
-                                }}
-                            >
-                                {formatName()}
-                            </Typography>
-                            {parameters.help !== undefined && (
-                                <FilterHelp
-                                    label={`${toTitleCase(parameters.name)} search help`}
-                                    help={parameters.help}
-                                />
-                            )}
-                        </div>
-                    </MuiFontCasual>
-                    <div className="min-w-0" style={{ flex: "0 0 75%" }}>
+                <Box
+                    sx={{
+                        display: "flex",
+                        flexDirection: { xs: "column", md: "row" },
+                        alignItems: { xs: "stretch", md: "center" },
+                        rowGap: { xs: 0.5, md: 0 },
+                        width: "100%",
+                    }}
+                >
+                    <Box
+                        sx={{
+                            flex: { xs: "0 0 auto", md: "0 0 25%" },
+                            minWidth: 0,
+                        }}
+                    >
+                        <MuiFontCasual>
+                            <div className="flex flex-row items-center gap-0.5">
+                                <Typography
+                                    variant="body1"
+                                    sx={{
+                                        overflowWrap: "break-word",
+                                        lineHeight: 1.15,
+                                    }}
+                                >
+                                    {formatName()}
+                                </Typography>
+                                {parameters.help !== undefined && (
+                                    <FilterHelp
+                                        label={`${toTitleCase(parameters.name)} search help`}
+                                        help={parameters.help}
+                                    />
+                                )}
+                            </div>
+                        </MuiFontCasual>
+                    </Box>
+                    <Box
+                        className="min-w-0"
+                        sx={{
+                            flex: { xs: "1 1 auto", md: "0 0 75%" },
+                            width: { xs: "100%", md: "auto" },
+                        }}
+                    >
                         {parameters.children}
-                    </div>
-                </div>
+                    </Box>
+                </Box>
             </div>
         </div>
     );

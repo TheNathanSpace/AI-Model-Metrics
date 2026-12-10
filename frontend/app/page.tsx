@@ -7,12 +7,15 @@ export default async function Page(properties: {
     searchParams: Promise<PageSearchQuery>;
 }) {
     const initialQuery = await properties.searchParams;
-    const githubLink = (await hideGithubLink()) ? false : <GithubLink />;
+    const githubHidden = await hideGithubLink();
+    const githubLink = githubHidden ? false : <GithubLink />;
+    const mobileGithubLink = githubHidden ? false : <GithubLink iconOnly />;
     const { publicApiEnabled, mcpEnabled } = await readPublicSurfaceFlags();
     return (
         <Home
             initialQuery={initialQuery}
             githubLink={githubLink}
+            mobileGithubLink={mobileGithubLink}
             publicApiEnabled={publicApiEnabled}
             mcpEnabled={mcpEnabled}
         />

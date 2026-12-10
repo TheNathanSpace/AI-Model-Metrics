@@ -1,4 +1,4 @@
-import { Slider, Tooltip, type SliderProps } from "@mui/material";
+import { Box, Slider, Tooltip, type SliderProps } from "@mui/material";
 import type { SliderValueLabelProps } from "@mui/material/Slider";
 
 /**
@@ -55,17 +55,18 @@ function SliderHoverLabel({ children, open, value }: SliderValueLabelProps) {
 
 export default function RangeSlider(properties: Readonly<SliderProps>) {
     return (
-        <div style={{ paddingLeft: 10, paddingRight: 10 }}>
+        <Box sx={{ px: { xs: "20px", md: "10px" } }}>
             <Slider
                 {...properties}
                 slots={{ ...properties.slots, valueLabel: SliderHoverLabel }}
                 sx={{
+                    touchAction: "none",
                     "& .MuiSlider-thumb::after": {
-                        width: 20,
-                        height: 20,
+                        width: { xs: 36, md: 20 },
+                        height: { xs: 36, md: 20 },
                     },
                 }}
             />
-        </div>
+        </Box>
     );
 }

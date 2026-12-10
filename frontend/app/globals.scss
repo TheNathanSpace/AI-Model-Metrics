@@ -1,9 +1,55 @@
 @use "tailwind-entrypoint.css";
 
+html,
+body {
+    overscroll-behavior-y: none;
+    overflow-x: hidden;
+}
+
 body {
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-average-sans), sans-serif;
+}
+
+.app-shell {
+    padding: 1em;
+    height: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 0;
+}
+
+@media (max-width: 899px) {
+    .app-shell {
+        padding: max(0.5rem, env(safe-area-inset-top))
+            max(0.75rem, env(safe-area-inset-right))
+            max(0.5rem, env(safe-area-inset-bottom))
+            max(0.75rem, env(safe-area-inset-left));
+    }
+
+    .desktop-only-shell {
+        display: none !important;
+    }
+}
+
+@media (min-width: 900px) {
+    .mobile-only-shell {
+        display: none !important;
+    }
+}
+
+.mobile-scroll-pane {
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mobile-header-github svg {
+    width: 24px;
+    height: 24px;
+    display: block;
 }
 
 .flex-center-everything {

@@ -32,11 +32,17 @@ export default function TokenCountField(
                     placeholder="e.g. 10"
                     size="small"
                     type="number"
-                    sx={{ width: "8rem" }}
+                    sx={{
+                        width: { xs: "100%", md: "8rem" },
+                        "& .MuiInputBase-input": {
+                            fontSize: { xs: "1rem", md: "inherit" },
+                        },
+                    }}
                     slotProps={{
                         htmlInput: {
                             min: 0,
                             step: "any",
+                            inputMode: "decimal",
                             "aria-label": "Token count in millions",
                         },
                     }}

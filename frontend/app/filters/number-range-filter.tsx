@@ -135,7 +135,7 @@ function RangeEndpointEditor(
                 width: "7.5rem",
                 "& .MuiInputBase-input": {
                     textAlign: "center",
-                    fontSize: "0.875rem",
+                    fontSize: { xs: "1rem", md: "0.875rem" },
                     padding: "0 0 1px",
                 },
             }}
@@ -170,7 +170,8 @@ function RangeEndpoint(properties: Readonly<RangeEndpointProperties>) {
                 sx={{
                     border: 0,
                     margin: 0,
-                    padding: 0,
+                    padding: { xs: "4px 6px", md: 0 },
+                    minHeight: { xs: 32, md: "auto" },
                     background: "transparent",
                     color: "inherit",
                     font: "inherit",

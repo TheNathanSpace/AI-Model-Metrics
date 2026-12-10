@@ -68,6 +68,8 @@ interface ModelFiltersProperties {
     resetKey: number;
     onPinFiltered: () => void;
     onClearPins: () => void;
+    /** Single-column mobile layout; hides the Name filter since it lives inline on the main screen. */
+    compact?: boolean;
 }
 
 const panelButtonSx = {
@@ -96,7 +98,7 @@ function PanelButton({
 }) {
     return (
         <div className={className}>
-            <MuiFontCasual style={{ width: "100%" }}>
+            <MuiFontCasual style={{ width: "100%", height: "100%" }}>
                 <Button
                     variant="outlined"
                     color="primary"
@@ -104,6 +106,7 @@ function PanelButton({
                     onClick={onClick}
                     sx={{
                         ...panelButtonSx,
+                        height: "100%",
                         whiteSpace: wrap ? "normal" : panelButtonSx.whiteSpace,
                     }}
                 >
@@ -116,6 +119,13 @@ function PanelButton({
 
 const fullButtonClass = "w-full break-inside-avoid px-1 pt-2 pb-4";
 const halfButtonClass = "w-1/2 min-w-0 break-inside-avoid px-1 pt-2 pb-4";
+
+export const NAME_SEARCH_HELP =
+    "Matches display names and OpenRouter slugs (e.g. gpt-5-nano).\n" +
+    "Punctuation is ignored, so gpt 5 matches GPT-5.\n" +
+    "A number matches that whole number, including inside a word: 4.1 matches v4.1, and 5 does not match 5.5.\n" +
+    "Commas OR alternatives: gpt 5, deepseek v4.1\n" +
+    "A leading minus excludes matches: -nano";
 
 const MISSING_VALUES_HELP =
     "On: a model missing a value still matches that filter.\n" +
@@ -136,12 +146,19 @@ export default function ModelFilters(
         resetKey,
         onPinFiltered,
         onClearPins,
+        compact = false,
     } = properties;
     const parsedTokenMillions = parseTokenMillions(tokenMillions);
     const usageCostBounds = bounds.usageCost;
 
     return (
-        <div className="w-full columns-2 gap-x-16">
+        <div
+            className={
+                compact
+                    ? "w-full flex flex-col gap-y-1"
+                    : "w-full columns-2 gap-x-16"
+            }
+        >
             <PanelButton
                 label="Reset all of these dang modifiers"
                 onClick={onResetModifiers}
@@ -219,27 +236,23 @@ export default function ModelFilters(
                     />
                 </FormGroup>
             </div>
-            <TextFilter
-                key={`name-${resetKey}`}
-                name="Name"
-                label="Search names or slugs"
-                value={filters.nameQuery}
-                resizable
-                autoFocus={resetKey === 0}
-                help={
-                    "Matches display names and OpenRouter slugs (e.g. gpt-5-nano).\n" +
-                    "Punctuation is ignored, so gpt 5 matches GPT-5.\n" +
-                    "A number matches that whole number, including inside a word: 4.1 matches v4.1, and 5 does not match 5.5.\n" +
-                    "Commas OR alternatives: gpt 5, deepseek v4.1\n" +
-                    "A leading minus excludes matches: -nano"
-                }
-                onChange={(nameQuery) => {
-                    setFilters((previous) => ({
-                        ...previous,
-                        nameQuery,
-                    }));
-                }}
-            />
+            {!compact && (
+                <TextFilter
+                    key={`name-${resetKey}`}
+                    name="Name"
+                    label="Search names or slugs"
+                    value={filters.nameQuery}
+                    resizable
+                    autoFocus={resetKey === 0}
+                    help={NAME_SEARCH_HELP}
+                    onChange={(nameQuery) => {
+                        setFilters((previous) => ({
+                            ...previous,
+                            nameQuery,
+                        }));
+                    }}
+                />
+            )}
             <CheckboxRowFilter
                 name="Input modalities"
                 options={INPUT_MODALITY_OPTIONS}

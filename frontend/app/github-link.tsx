@@ -18,6 +18,18 @@ const anchorStyle: CSSProperties = {
     textDecorationColor: "inherit",
 };
 
+const iconOnlyAnchorStyle: CSSProperties = {
+    color: "inherit",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "40px",
+    height: "40px",
+    borderRadius: "9999px",
+    flex: "0 0 auto",
+    textDecoration: "none",
+};
+
 function isTruthy(value: string | undefined): boolean {
     const raw = (value ?? "").trim().toLowerCase();
     return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
@@ -33,9 +45,28 @@ export async function hideGithubLink(): Promise<boolean> {
  * Server-rendered link. Renders nothing when `HIDE_GITHUB_LINK` is set, so the
  * URL is not part of the response. Import this only from a Server Component.
  */
-export default async function GithubLink() {
+export default async function GithubLink({
+    iconOnly = false,
+}: {
+    iconOnly?: boolean;
+} = {}) {
     if (await hideGithubLink()) {
         return false;
+    }
+    if (iconOnly) {
+        return (
+            <a
+                href="https://github.com/TheNathanSpace/AI-Model-Metrics"
+                className="mobile-header-github"
+                aria-label="View on GitHub"
+                title="View on GitHub"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={iconOnlyAnchorStyle}
+            >
+                <GithubLogo />
+            </a>
+        );
     }
     return (
         <a

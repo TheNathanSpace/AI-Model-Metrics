@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Average_Sans, Mansalva, Sixtyfour } from "next/font/google";
 import "./globals.scss";
 import "tailwindcss";
@@ -25,6 +25,12 @@ export const metadata: Metadata = {
         "The goal is to consolidate multidimensional LLM metrics and benchmarks into a searchable platform.",
 };
 
+export const viewport: Viewport = {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+};
+
 export default function RootLayout({
     children,
 }: Readonly<{
@@ -35,16 +41,8 @@ export default function RootLayout({
             lang="en"
             className={`${mansalva.variable} ${averageSans.variable} ${sixtyFour.variable} h-full antialiased`}
         >
-            <body className="h-screen w-screen">
-                <div
-                    style={{
-                        padding: "1em",
-                        height: "100%",
-                        width: "100%",
-                        boxSizing: "border-box",
-                    }}
-                    className={"flex flex-col"}
-                >
+            <body className="h-dvh w-full overflow-x-hidden">
+                <div className="app-shell flex flex-col">
                     <AppRouterCacheProvider>
                         <GlobalThemeProvider>{children}</GlobalThemeProvider>
                     </AppRouterCacheProvider>

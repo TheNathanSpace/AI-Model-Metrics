@@ -1,7 +1,7 @@
 "use client";
 
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { IconButton, Tooltip } from "@mui/material";
+import { ClickAwayListener, IconButton, Tooltip } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 
 function formatCostUsd(usd: number): string {
@@ -146,6 +146,8 @@ export default function MetadataNote({
     mcpEnabled: boolean;
 }) {
     const [mcpCopied, setMcpCopied] = useState(false);
+    const [warningOpen, setWarningOpen] = useState(false);
+    const [refreshTooltipOpen, setRefreshTooltipOpen] = useState(false);
     const copyResetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
     );
@@ -206,36 +208,93 @@ export default function MetadataNote({
                 <span className="font-casual" style={{ fontSize: "1.1rem" }}>
                     Last refresh:
                 </span>
-                <span className="font-mono" title={refreshUtcTitle}>
-                    {refreshDisplay}.
-                </span>
-                {loaded &&
-                    (unknownAttributes.length > 0 || codingBenchmarkError) && (
+                {refreshUtcTitle ? (
+                    <ClickAwayListener
+                        onClickAway={() => {
+                            setRefreshTooltipOpen(false);
+                        }}
+                    >
                         <Tooltip
-                            title={refreshWarningTooltip(
-                                unknownAttributes,
-                                codingBenchmarkError,
-                            )}
-                            enterDelay={200}
+                            open={refreshTooltipOpen}
+                            onOpen={() => {
+                                setRefreshTooltipOpen(true);
+                            }}
+                            onClose={() => {
+                                setRefreshTooltipOpen(false);
+                            }}
+                            title={refreshUtcTitle}
+                            disableTouchListener
                             slotProps={{
                                 tooltip: {
                                     sx: {
-                                        maxWidth: 360,
+                                        maxWidth:
+                                            "min(360px, calc(100vw - 32px))",
                                         whiteSpace: "pre-line",
                                     },
                                 },
                             }}
                         >
-                            <IconButton
-                                size="small"
-                                aria-label="Refresh warning"
-                                sx={{ p: 0.25, alignSelf: "center" }}
+                            <span
+                                className="font-mono"
+                                onClick={() => {
+                                    setRefreshTooltipOpen(
+                                        (previous) => !previous,
+                                    );
+                                }}
+                                style={{ cursor: "default" }}
                             >
-                                <WarningAmberIcon
-                                    sx={{ fontSize: 16, color: "#e67e22" }}
-                                />
-                            </IconButton>
+                                {refreshDisplay}.
+                            </span>
                         </Tooltip>
+                    </ClickAwayListener>
+                ) : (
+                    <span className="font-mono">{refreshDisplay}.</span>
+                )}
+                {loaded &&
+                    (unknownAttributes.length > 0 || codingBenchmarkError) && (
+                        <ClickAwayListener
+                            onClickAway={() => {
+                                setWarningOpen(false);
+                            }}
+                        >
+                            <Tooltip
+                                open={warningOpen}
+                                onOpen={() => {
+                                    setWarningOpen(true);
+                                }}
+                                onClose={() => {
+                                    setWarningOpen(false);
+                                }}
+                                title={refreshWarningTooltip(
+                                    unknownAttributes,
+                                    codingBenchmarkError,
+                                )}
+                                enterDelay={200}
+                                disableTouchListener
+                                slotProps={{
+                                    tooltip: {
+                                        sx: {
+                                            maxWidth:
+                                                "min(360px, calc(100vw - 32px))",
+                                            whiteSpace: "pre-line",
+                                        },
+                                    },
+                                }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    aria-label="Refresh warning"
+                                    onClick={() => {
+                                        setWarningOpen((previous) => !previous);
+                                    }}
+                                    sx={{ p: 0.25, alignSelf: "center" }}
+                                >
+                                    <WarningAmberIcon
+                                        sx={{ fontSize: 16, color: "#e67e22" }}
+                                    />
+                                </IconButton>
+                            </Tooltip>
+                        </ClickAwayListener>
                     )}
             </span>
             <span style={metaPairStyle}>
