@@ -11,6 +11,7 @@ from uuid import uuid4
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from llm_rankings.coding_benchmarks import (
+    TERMINAL_BENCH_VERSION,
     EffortScore,
     LiveCodingRow,
     apply_coding_benchmarks,
@@ -23,7 +24,9 @@ from llm_rankings.coding_benchmarks import (
     matching_effort,
     parse_frontier_manifest,
     read_coding_benchmark_error,
+    read_terminal_bench_version,
     terminal_rows,
+    write_terminal_bench_version,
 )
 from llm_rankings.combined_models import CombinedModel
 from llm_rankings.database import combined_model_from_row
@@ -126,6 +129,15 @@ class CodingScoreTests(unittest.TestCase):
                 retry_empty_failure=True,
             )
         )
+        self.assertTrue(
+            fetch_needed(
+                live,
+                same,
+                coding_column_present=True,
+                retry_empty_failure=False,
+                terminal_version_current=False,
+            )
+        )
 
     def test_manifest_and_decrypt(self):
         escaped = r"\"manifest\":{\"path\":\"/data/abc.txt\",\"key\":\"00112233445566778899aabbccddeeff\"}"
@@ -158,15 +170,28 @@ class CodingScoreTests(unittest.TestCase):
                     "benchmark_data": {
                         "evaluations": {
                             "artificial_analysis_intelligence_index": 59.1,
-                            "terminalbench_v4_0": 0.596,
+                            "terminalbench_v4_0": 0.1,
+                            "terminalbench_v4_1": 0.596,
                         }
                     },
-                }
+                },
+                {
+                    "aa_id": "aa-old",
+                    "aa_slug": "ling-old",
+                    "permaslug": "inclusionai/ling-old",
+                    "benchmark_data": {
+                        "evaluations": {
+                            "terminalbench_v4_0": 0.9,
+                        }
+                    },
+                },
             ]
         }
         rows = terminal_rows(payload)
         self.assertEqual(rows["anthropic/claude-opus-5.5"][0].intelligence, 59.1)
+        self.assertEqual(rows["anthropic/claude-opus-5.5"][0].terminal, 0.596)
         self.assertEqual(rows["anthropic/claude-opus-5.5"][0].aa_slug, "claude-opus-5-5")
+        self.assertIsNone(rows["inclusionai/ling-old"][0].terminal)
 
 
 class ApplyCodingTests(unittest.TestCase):
@@ -203,6 +228,7 @@ class ApplyCodingTests(unittest.TestCase):
             "url_artificial_analysis TEXT",
             ("a", 59.1, 51.7, 46.4, 59.6, "https://artificialanalysis.ai/models/claude-opus-5-5"),
         )
+        write_terminal_bench_version(TERMINAL_BENCH_VERSION)
         models = [_model("a", 40.0)]
         with patch("llm_rankings.coding_benchmarks._get_json") as get_json:
             apply_coding_benchmarks(models, [])
@@ -215,6 +241,22 @@ class ApplyCodingTests(unittest.TestCase):
             "https://artificialanalysis.ai/models/claude-opus-5-5",
         )
         self.assertIsNone(read_coding_benchmark_error())
+
+    def test_stale_terminal_version_fetches(self):
+        self._write_live(
+            "id TEXT, benchmark_or_intelligence_index REAL, benchmark_coding REAL, "
+            "benchmark_coding_frontier REAL, benchmark_coding_terminal REAL, "
+            "url_artificial_analysis TEXT",
+            ("a", 59.1, 51.7, 46.4, 59.6, "https://artificialanalysis.ai/models/claude-opus-5-5"),
+        )
+        models = [_model("a", 59.1)]
+        with patch("llm_rankings.coding_benchmarks._get_json", side_effect=ValueError("down")) as get_json:
+            apply_coding_benchmarks(models, [])
+        get_json.assert_called()
+        self.assertEqual(models[0].benchmark_coding, 51.7)
+        self.assertEqual(models[0].benchmark_coding_terminal, 59.6)
+        self.assertIsNone(read_terminal_bench_version())
+        self.assertEqual(read_coding_benchmark_error(), "Coding benchmark fetch failed.")
 
     def test_missing_components_fetches(self):
         self._write_live(
@@ -275,7 +317,8 @@ class ApplyCodingTests(unittest.TestCase):
                     "benchmark_data": {
                         "evaluations": {
                             "artificial_analysis_intelligence_index": 59.1,
-                            "terminalbench_v4_0": 0.595959595959596,
+                            "terminalbench_v4_0": 0.1,
+                            "terminalbench_v4_1": 0.595959595959596,
                         }
                     },
                 }
@@ -298,6 +341,7 @@ class ApplyCodingTests(unittest.TestCase):
             "https://artificialanalysis.ai/models/claude-opus-5-5",
         )
         self.assertIsNone(read_coding_benchmark_error())
+        self.assertEqual(read_terminal_bench_version(), TERMINAL_BENCH_VERSION)
 
 
 class RowLoadTests(unittest.TestCase):

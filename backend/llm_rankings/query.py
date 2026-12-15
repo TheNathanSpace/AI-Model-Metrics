@@ -96,7 +96,7 @@ DEFAULT_SORT = "intelligence:desc"
 MAX_COMPARE_MODELS = 20
 
 CODING_BENCHMARK_FORMULA = (
-    "0.60 * FrontierCode 2.0 + 0.40 * Terminal-Bench 4.0 (rounded to 1 decimal)"
+    "0.60 * FrontierCode 2.0 + 0.40 * Terminal-Bench 4.1 (rounded to 1 decimal)"
 )
 USAGE_COST_FORMULA = "tokens_millions * (0.90 * pricing_input + 0.10 * pricing_output) in USD"
 
@@ -605,13 +605,13 @@ class ModelRecord(BaseModel):
     )
     benchmark_coding: float | None = Field(
         default=None,
-        description="Blended coding score: 60% FrontierCode 2.0 + 40% Terminal-Bench 4.0",
+        description="Blended coding score: 60% FrontierCode 2.0 + 40% Terminal-Bench 4.1",
     )
     benchmark_coding_frontier: float | None = Field(
         default=None, description="FrontierCode 2.0 score (%)"
     )
     benchmark_coding_terminal: float | None = Field(
-        default=None, description="Terminal-Bench 4.0 score (%)"
+        default=None, description="Terminal-Bench 4.1 score (%)"
     )
 
     is_open_weights: bool | None = Field(

@@ -342,7 +342,7 @@ function formatIndexPart(value: number): string {
     return formatted == undefined ? "" : String(formatted);
 }
 
-/** `FrontierCode 2.0 / Terminal-Bench 4.0: 46.4 / 59.6` when both inputs are stored. */
+/** `FrontierCode 2.0 / Terminal-Bench 4.1: 46.4 / 59.6` when both inputs are stored. */
 function codingBreakdown(row: CombinedModel): string | undefined {
     const frontier = row.benchmark_coding_frontier;
     const terminal = row.benchmark_coding_terminal;
@@ -350,7 +350,7 @@ function codingBreakdown(row: CombinedModel): string | undefined {
         return undefined;
     }
     return (
-        "FrontierCode 2.0 / Terminal-Bench 4.0: " +
+        "FrontierCode 2.0 / Terminal-Bench 4.1: " +
         `${formatIndexPart(frontier)} / ${formatIndexPart(terminal)}`
     );
 }
@@ -399,7 +399,7 @@ const dataColumns: GridColDef[] = [
     {
         field: "benchmark_coding",
         headerName: "Coding",
-        description: "60% FrontierCode 2.0 and 40% Terminal-Bench 4.0",
+        description: "60% FrontierCode 2.0 and 40% Terminal-Bench 4.1",
         type: "number",
         valueFormatter: formatNumber,
         cellClassName: "coding-breakdown-cell",

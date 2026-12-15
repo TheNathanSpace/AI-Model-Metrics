@@ -1,4 +1,4 @@
-"""Coding score: 60% FrontierCode 2.0 and 40% Terminal-Bench 4.0.
+"""Coding score: 60% FrontierCode 2.0 and 40% Terminal-Bench 4.1.
 
 Both upstream scores are fractions. The stored blend is that mix in percent,
 rounded to one decimal, for the effort whose intelligence index matches the
@@ -12,12 +12,14 @@ The matched effort's page is stored as ``url_artificial_analysis``.
 Fetches run when the live snapshot has no ``benchmark_coding`` column or no
 ``url_artificial_analysis`` column, the database is empty, a kept model id is
 new, a live intelligence value is null and the incoming row has one, a stored
-coding score is missing either input, or a previous fetch failed and every
-stored coding score is null. An intelligence change on an existing value does
+coding score is missing either input, a previous fetch failed and every
+stored coding score is null, or ``coding_benchmark_terminal.json`` does not
+record Terminal-Bench 4.1. An intelligence change on an existing value does
 not fetch. A skipped run copies stored scores and that URL and leaves the
-error file alone. A failed fetch keeps stored scores and that URL and records
-a short error. A successful fetch replaces every score and the URL, including
-null where a model does not match, and clears the error.
+error file and the version file alone. A failed fetch keeps stored scores and
+that URL, records a short error, and leaves the version file alone. A
+successful fetch replaces every score and the URL, including null where a
+model does not match, clears the error, and records Terminal-Bench 4.1.
 """
 
 from __future__ import annotations
@@ -42,10 +44,12 @@ from llm_rankings.util import get_cache_dir
 logger = logging.getLogger(__name__)
 
 TERMINAL_BENCH_URL = "https://openrouter.ai/api/frontend/v1/private/artificial-analysis-benchmarks/all"
+TERMINAL_BENCH_VERSION = "4.1"
 FRONTIER_CODE_PAGE = "https://artificialanalysis.ai/evaluations/frontiercode-2-0"
 AA_MODEL_PAGE = "https://artificialanalysis.ai/models/"
 _FETCH_TIMEOUT_SECONDS = 30
 _ERROR_MESSAGE = "Coding benchmark fetch failed."
+_TERMINAL_EVALUATION = "terminalbench_v4_1"
 _TENTH = Decimal("0.1")
 _MANIFEST = re.compile(
     r'manifest\\?":\s*\{\\?"path\\?":\s*\\?"([^"\\]+)\\?"\s*,\s*\\?"key\\?":\s*\\?"([0-9a-fA-F]+)\\?"'
@@ -155,6 +159,7 @@ def fetch_needed(
     retry_empty_failure: bool,
     components_incomplete: bool = False,
     aa_url_column_present: bool = True,
+    terminal_version_current: bool = True,
 ) -> bool:
     if (
         not coding_column_present
@@ -162,6 +167,7 @@ def fetch_needed(
         or not live
         or retry_empty_failure
         or components_incomplete
+        or not terminal_version_current
     ):
         return True
     by_id = {row.id: row for row in live}
@@ -205,7 +211,7 @@ def terminal_rows(payload: dict) -> dict[str, list[EffortScore]]:
             EffortScore(
                 aa_id=aa_id,
                 intelligence=_number(evaluations.get("artificial_analysis_intelligence_index")),
-                terminal=_number(evaluations.get("terminalbench_v4_0")),
+                terminal=_number(evaluations.get(_TERMINAL_EVALUATION)),
                 aa_slug=aa_slug if isinstance(aa_slug, str) else "",
             )
         )
@@ -275,12 +281,36 @@ def write_coding_benchmark_error(message: str | None) -> None:
     path.write_text(json.dumps({"error": message}) + "\n", encoding="utf-8")
 
 
+def read_terminal_bench_version() -> str | None:
+    path = _terminal_version_path()
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        logger.warning("Ignoring unreadable Terminal-Bench version file %s", path.as_posix())
+        return None
+    if not isinstance(payload, dict):
+        return None
+    version = payload.get("version")
+    if not isinstance(version, str) or not version.strip():
+        return None
+    return version
+
+
+def write_terminal_bench_version(version: str) -> None:
+    path = _terminal_version_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"version": version}) + "\n", encoding="utf-8")
+
+
 def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRouterModel]) -> None:
     """Fill ``benchmark_coding`` before the live database is replaced."""
     slug_by_id = {model.id: model.canonical_slug for model in or_models}
     column_present, url_present, live = _read_live_coding_rows()
     retry_empty_failure = bool(read_coding_benchmark_error()) and all(row.coding is None for row in live)
     incomplete = any(row.coding is not None and (row.frontier is None or row.terminal is None) for row in live)
+    terminal_version_current = read_terminal_bench_version() == TERMINAL_BENCH_VERSION
     if not fetch_needed(
         live,
         models,
@@ -288,6 +318,7 @@ def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRou
         retry_empty_failure=retry_empty_failure,
         components_incomplete=incomplete,
         aa_url_column_present=url_present,
+        terminal_version_current=terminal_version_current,
     ):
         copy_stored_coding(models, live)
         logger.info("Coding benchmark fetch skipped; kept %d stored score(s)", len(live))
@@ -315,6 +346,7 @@ def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRou
             if score is not None:
                 scored += 1
         write_coding_benchmark_error(None)
+        write_terminal_bench_version(TERMINAL_BENCH_VERSION)
         logger.info("Coding benchmarks updated (%d scored, %d models)", scored, len(models))
     except Exception:
         logger.exception("Coding benchmark fetch failed")
@@ -330,6 +362,10 @@ def _number(value: object) -> float | None:
 
 def _error_path() -> Path:
     return get_cache_dir() / "openrouter" / "coding_benchmark_error.json"
+
+
+def _terminal_version_path() -> Path:
+    return get_cache_dir() / "openrouter" / "coding_benchmark_terminal.json"
 
 
 def _read_live_coding_rows() -> tuple[bool, bool, list[LiveCodingRow]]:

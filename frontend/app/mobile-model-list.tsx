@@ -580,7 +580,7 @@ function ModelCard({
                     />
                     {breakdown && (
                         <DetailRow
-                            label="FrontierCode 2.0 / Terminal-Bench 4.0"
+                            label="FrontierCode 2.0 / Terminal-Bench 4.1"
                             fullWidth
                             value={breakdown}
                         />
