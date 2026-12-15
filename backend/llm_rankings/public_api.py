@@ -222,6 +222,12 @@ def create_public_api_app(*, rate_limit: RateLimitSummary | None = None) -> Fast
         coding_max: Annotated[
             float | None, Query(description="Maximum blended coding score.")
         ] = None,
+        progress_min: Annotated[
+            float | None, Query(description="Minimum Artificial Analysis Progress Index v1.")
+        ] = None,
+        progress_max: Annotated[
+            float | None, Query(description="Maximum Artificial Analysis Progress Index v1.")
+        ] = None,
         context_length_min: Annotated[
             int | None, Query(ge=0, description="Minimum context length (tokens).")
         ] = None,
@@ -323,6 +329,8 @@ def create_public_api_app(*, rate_limit: RateLimitSummary | None = None) -> Fast
                 intelligence_max=intelligence_max,
                 coding_min=coding_min,
                 coding_max=coding_max,
+                progress_min=progress_min,
+                progress_max=progress_max,
                 context_length_min=context_length_min,
                 context_length_max=context_length_max,
                 parameters_b_min=parameters_b_min,

@@ -9,6 +9,7 @@ from llm_rankings.hf_enrichment import parameters_b_for_repo_ids
 from llm_rankings.models_dev import open_weights_by_openrouter_id
 from llm_rankings.or_endpoints import ORListEndpointsData
 from llm_rankings.or_models import OpenRouterAPIResponse, OpenRouterModel
+from llm_rankings.progress_index import apply_progress_index
 from llm_rankings.provider_choice import apply_provider_choice
 from llm_rankings.provider_endpoints import ModelProviderEndpoint, from_or_public_endpoint
 from llm_rankings.retrieve_data import get_all_model_data, get_endpoints_for_models
@@ -220,7 +221,8 @@ def get_and_clean_data() -> tuple[list[CombinedModel], list[ModelProviderEndpoin
         provider_rows = combine_provider_endpoints(endpoint_lists, kept_model_ids=kept_ids)
         apply_provider_choice(combined_models, provider_rows)
         with _refresh_stage("coding benchmarks"):
-            apply_coding_benchmarks(combined_models, kept_or_models)
+            terminal_payload = apply_coding_benchmarks(combined_models, kept_or_models)
+            apply_progress_index(combined_models, terminal_payload)
         write_combined_models(combined_models)
         write_provider_endpoints(provider_rows)
     logger.info(

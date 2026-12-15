@@ -45,7 +45,7 @@ _READ_ONLY_ANNOTATIONS = ToolAnnotations(
 
 _SERVER_INSTRUCTIONS = (
     "Search, filter, sort, rank, and compare LLM models with up-to-date OpenRouter metadata, "
-    "Artificial Analysis intelligence and coding benchmarks, pricing, throughput, latency, "
+    "Artificial Analysis intelligence, coding, and progress benchmarks, pricing, throughput, latency, "
     "open-weights status, parameter counts, and per-provider endpoints.\n\n"
     f"- Coding score formula: {CODING_BENCHMARK_FORMULA}\n"
     f"- Usage cost formula: {USAGE_COST_FORMULA}\n"
@@ -70,7 +70,8 @@ def create_mcp_server(*, rate_limit: RateLimitSummary | None = None) -> MCPServe
         title="Search and Rank LLM Models",
         description=(
             "Filter, sort, rank, and paginate LLM models across all catalog dimensions: "
-            "name/slug search, creators, input/output modalities, open weights, intelligence and coding benchmarks, "
+            "name/slug search, creators, input/output modalities, open weights, "
+            "intelligence, coding, and progress benchmarks, "
             "context window, parameter size, input/output price, throughput, latency, release date, "
             "knowledge cutoff, and optional 90/10 blended workload usage cost."
         ),
@@ -128,6 +129,12 @@ def create_mcp_server(*, rate_limit: RateLimitSummary | None = None) -> MCPServe
         ] = None,
         coding_max: Annotated[
             float | None, Field(description="Maximum blended coding score.")
+        ] = None,
+        progress_min: Annotated[
+            float | None, Field(description="Minimum Artificial Analysis Progress Index v1.")
+        ] = None,
+        progress_max: Annotated[
+            float | None, Field(description="Maximum Artificial Analysis Progress Index v1.")
         ] = None,
         context_length_min: Annotated[
             int | None, Field(ge=0, description="Minimum context length in tokens.")
@@ -227,6 +234,8 @@ def create_mcp_server(*, rate_limit: RateLimitSummary | None = None) -> MCPServe
             intelligence_max=intelligence_max,
             coding_min=coding_min,
             coding_max=coding_max,
+            progress_min=progress_min,
+            progress_max=progress_max,
             context_length_min=context_length_min,
             context_length_max=context_length_max,
             parameters_b_min=parameters_b_min,

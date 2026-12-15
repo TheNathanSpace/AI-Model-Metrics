@@ -47,6 +47,9 @@ export default function Home({
     const [enrichmentInProgress, setEnrichmentInProgress] = useState(false);
     const [exportBaseUrl, setExportBaseUrl] = useState<string | undefined>();
     const [unknownAttributes, setUnknownAttributes] = useState<string[]>([]);
+    const [progressBenchmarkError, setProgressBenchmarkError] = useState<
+        string | null
+    >(null);
     const [codingBenchmarkError, setCodingBenchmarkError] = useState<
         string | null
     >(null);
@@ -110,6 +113,9 @@ export default function Home({
                     setCodingBenchmarkError(
                         meta.coding_benchmark_error ?? null,
                     );
+                    setProgressBenchmarkError(
+                        meta.progress_benchmark_error ?? null,
+                    );
                     if (
                         (refreshChanged || enrichmentChanged) &&
                         !includeModels
@@ -167,6 +173,7 @@ export default function Home({
             enrichmentInProgress={enrichmentInProgress}
             unknownAttributes={unknownAttributes}
             codingBenchmarkError={codingBenchmarkError}
+            progressBenchmarkError={progressBenchmarkError}
             publicApiEnabled={publicApiEnabled}
             mcpEnabled={mcpEnabled}
         />

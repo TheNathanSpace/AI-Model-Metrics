@@ -50,6 +50,7 @@ OUTPUT_MODALITY_ORDER: tuple[OutputModality, ...] = (
 CANONICAL_SORT_FIELDS: tuple[str, ...] = (
     "intelligence",
     "coding",
+    "progress",
     "name",
     "creator",
     "open_weights",
@@ -69,6 +70,8 @@ _SORT_FIELD_ALIASES: dict[str, str] = {
     "benchmark_or_intelligence_index": "intelligence",
     "coding": "coding",
     "benchmark_coding": "coding",
+    "progress": "progress",
+    "benchmark_progress": "progress",
     "name": "name",
     "creator": "creator",
     "open_weights": "open_weights",
@@ -359,6 +362,12 @@ class ModelQuery(BaseModel):
     coding_max: float | None = Field(
         default=None, description="Maximum blended coding benchmark score."
     )
+    progress_min: float | None = Field(
+        default=None, description="Minimum Artificial Analysis Progress Index v1."
+    )
+    progress_max: float | None = Field(
+        default=None, description="Maximum Artificial Analysis Progress Index v1."
+    )
     context_length_min: int | None = Field(
         default=None, ge=0, description="Minimum context window in tokens."
     )
@@ -447,6 +456,7 @@ class ModelQuery(BaseModel):
     def _validate_cross_fields(self) -> ModelQuery:
         _check_bounds("intelligence", self.intelligence_min, self.intelligence_max)
         _check_bounds("coding", self.coding_min, self.coding_max)
+        _check_bounds("progress", self.progress_min, self.progress_max)
         _check_bounds("context_length", self.context_length_min, self.context_length_max)
         _check_bounds("parameters_b", self.parameters_b_min, self.parameters_b_max)
         _check_bounds("pricing_input", self.pricing_input_min, self.pricing_input_max)
@@ -613,6 +623,14 @@ class ModelRecord(BaseModel):
     benchmark_coding_terminal: float | None = Field(
         default=None, description="Terminal-Bench 4.1 score (%)"
     )
+    benchmark_progress: float | None = Field(
+        default=None,
+        description=(
+            "Artificial Analysis Progress Index v1. One scale across benchmark "
+            "generations. The release at its best measured effort. Anchored at "
+            "o3-mini (high) = 220 and GPT-5.5 (xhigh) = 320."
+        ),
+    )
 
     is_open_weights: bool | None = Field(
         default=None, description="Whether model weights are openly available"
@@ -710,6 +728,7 @@ class FilterRanges(BaseModel):
 
     intelligence: NumericRange | None = None
     coding: NumericRange | None = None
+    progress: NumericRange | None = None
     context_length: NumericRange | None = None
     parameters_b: NumericRange | None = None
     pricing_input: NumericRange | None = None
@@ -866,6 +885,7 @@ def _to_model_record(
         benchmark_coding=model.benchmark_coding,
         benchmark_coding_frontier=model.benchmark_coding_frontier,
         benchmark_coding_terminal=model.benchmark_coding_terminal,
+        benchmark_progress=model.benchmark_progress,
         is_open_weights=model.is_open_weights,
         parameters_b=model.parameters_b,
         rank=rank,
@@ -879,6 +899,8 @@ def _sort_value(
         return model.benchmark_or_intelligence_index
     if field == "coding":
         return model.benchmark_coding
+    if field == "progress":
+        return model.benchmark_progress
     if field == "name":
         return model.name.casefold() if model.name is not None else None
     if field == "creator":
@@ -985,6 +1007,10 @@ def search_models(snapshot: CatalogSnapshot, query: ModelQuery) -> ModelSearchRe
             continue
         if not _passes_range(
             model.benchmark_coding, query.coding_min, query.coding_max, include_missing
+        ):
+            continue
+        if not _passes_range(
+            model.benchmark_progress, query.progress_min, query.progress_max, include_missing
         ):
             continue
         if not _passes_range(
@@ -1167,6 +1193,7 @@ def get_filter_facets(snapshot: CatalogSnapshot) -> FilterFacetsResponse:
     ranges = FilterRanges(
         intelligence=_min_max([m.benchmark_or_intelligence_index for m in models]),
         coding=_min_max([m.benchmark_coding for m in models]),
+        progress=_min_max([m.benchmark_progress for m in models]),
         context_length=_min_max([m.context_length for m in models]),
         parameters_b=_min_max([m.parameters_b for m in models]),
         pricing_input=_min_max([m.pricing_input for m in models]),

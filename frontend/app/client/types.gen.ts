@@ -62,6 +62,12 @@ export type AppMeta = {
      * Short error from the last coding-benchmark fetch that failed. Null after a successful fetch. A skipped fetch leaves this as it is.
      */
     coding_benchmark_error: string | null;
+    /**
+     * Progress Benchmark Error
+     *
+     * Short error from the last Progress Index fetch that failed. Null after a successful fetch.
+     */
+    progress_benchmark_error: string | null;
 };
 
 /**
@@ -150,6 +156,12 @@ export type CombinedModel = {
      * Benchmark Coding Terminal
      */
     benchmark_coding_terminal?: number | null;
+    /**
+     * Benchmark Progress
+     *
+     * Artificial Analysis Progress Index v1. One scale across benchmark generations. The release at its best measured effort.
+     */
+    benchmark_progress?: number | null;
     /**
      * Is Open Weights
      */

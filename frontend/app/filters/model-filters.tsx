@@ -355,6 +355,25 @@ export default function ModelFilters(
                     }}
                 />
             )}
+            {bounds.progressIndex && (
+                <NumberRangeFilter
+                    key={`progress-${resetKey}`}
+                    name="Progress"
+                    minValue={bounds.progressIndex[0]}
+                    maxValue={bounds.progressIndex[1]}
+                    {...rangeDefaults(
+                        filters.progressIndex,
+                        bounds.progressIndex,
+                    )}
+                    step={0.1}
+                    onChange={(progressIndex) => {
+                        setFilters((previous) => ({
+                            ...previous,
+                            progressIndex,
+                        }));
+                    }}
+                />
+            )}
             {bounds.contextLength && (
                 <NumberRangeFilter
                     key={`context-${resetKey}`}

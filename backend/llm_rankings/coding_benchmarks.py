@@ -304,8 +304,11 @@ def write_terminal_bench_version(version: str) -> None:
     path.write_text(json.dumps({"version": version}) + "\n", encoding="utf-8")
 
 
-def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRouterModel]) -> None:
-    """Fill ``benchmark_coding`` before the live database is replaced."""
+def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRouterModel]) -> dict | None:
+    """Fill ``benchmark_coding`` before the live database is replaced.
+
+    Returns the OpenRouter benchmark payload when this run downloaded it.
+    """
     slug_by_id = {model.id: model.canonical_slug for model in or_models}
     column_present, url_present, live = _read_live_coding_rows()
     retry_empty_failure = bool(read_coding_benchmark_error()) and all(row.coding is None for row in live)
@@ -322,9 +325,10 @@ def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRou
     ):
         copy_stored_coding(models, live)
         logger.info("Coding benchmark fetch skipped; kept %d stored score(s)", len(live))
-        return
+        return None
     try:
-        efforts = terminal_rows(_get_json(TERMINAL_BENCH_URL))
+        payload = _get_json(TERMINAL_BENCH_URL)
+        efforts = terminal_rows(payload)
         aa_ids = {row.aa_id for rows in efforts.values() for row in rows}
         page = _get_text(FRONTIER_CODE_PAGE)
         data_url, key = parse_frontier_manifest(page)
@@ -348,10 +352,12 @@ def apply_coding_benchmarks(models: list[CombinedModel], or_models: list[OpenRou
         write_coding_benchmark_error(None)
         write_terminal_bench_version(TERMINAL_BENCH_VERSION)
         logger.info("Coding benchmarks updated (%d scored, %d models)", scored, len(models))
+        return payload
     except Exception:
         logger.exception("Coding benchmark fetch failed")
         copy_stored_coding(models, live)
         write_coding_benchmark_error(_ERROR_MESSAGE)
+        return None
 
 
 def _number(value: object) -> float | None:

@@ -153,6 +153,15 @@ export function filterModels(
         ) {
             return false;
         }
+        if (
+            !passesBoundedRange(
+                model.benchmark_progress,
+                filters.progressIndex,
+                bounds.progressIndex,
+            )
+        ) {
+            return false;
+        }
         const cost =
             tokenMillions === undefined
                 ? undefined

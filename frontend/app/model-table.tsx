@@ -63,6 +63,7 @@ function countActivePopupFilters(
         choices.parametersB,
         choices.intelligenceIndex,
         choices.codingIndex,
+        choices.progressIndex,
         choices.contextLength,
         choices.usageCost,
         choices.pricingInput,

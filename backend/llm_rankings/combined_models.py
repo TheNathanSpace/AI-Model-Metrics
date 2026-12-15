@@ -43,6 +43,8 @@ class CombinedModel(CombinedModelBase):
     # Those same one-decimal inputs, in percent.
     benchmark_coding_frontier: float | None = None
     benchmark_coding_terminal: float | None = None
+    # Artificial Analysis Progress Index v1, one decimal, best measured effort.
+    benchmark_progress: float | None = None
 
     # models.dev + Hugging Face Hub (+ opt-in OpenRouter batch web gap-fill for open weights and size).
     is_open_weights: bool | None = None

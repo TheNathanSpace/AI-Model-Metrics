@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-15 — Unused OpenRouter fields are accepted
-**Latest change:** Accept `is_open_weight` and the extra Artificial Analysis indices so a live fetch no longer flags them. They are not stored or shown. The warning omits a recorded name once this build models that field.
+**Last updated:** 2026-12-15 — Progress Index column
+**Latest change:** Progress is Artificial Analysis Progress Index v1, fetched with the coding benchmarks and shown beside Intelligence and Coding. Intelligence and Coding stay the current suite.
 
 ## Pickup
 
@@ -28,7 +28,7 @@ Reset all of these dang modifiers is first in the left column. Pin all filtered 
 | Input / output modalities | yes (Lucide icons, OpenRouter colors, filter-option order; tooltip lists the names). Input fits all five icons. Transcription and embeddings use a darker shade of those colors | yes (after Name) | [QRY-08](requirements.md#qry-08), [QRY-09](requirements.md#qry-09), [UI-04](requirements.md#ui-04) |
 | Open weights | yes | yes (switch) | [QRY-11](requirements.md#qry-11), [UI-09](requirements.md#ui-09) |
 | Size | yes (thousands through 900k, e.g. `400k`; millions through 900M, e.g. `500M`; billions through 900B, e.g. `410B`; trillions above that, e.g. `1T`; 100–900 of a unit rounds to the nearest 10; tooltip is the parameter count) | yes (range) | [QRY-12](requirements.md#qry-12), [UI-09](requirements.md#ui-09) |
-| Intelligence | yes (Intelligence / Coding). Coding is 60% FrontierCode 2.0 and 40% Terminal-Bench 4.1. The header tooltip states that blend. A Coding cell hover shows `FrontierCode 2.0 / Terminal-Bench 4.1: <frontier> / <terminal>` beside that cell when both inputs are stored. Intelligence is the single OpenRouter index. Both cells link to the model's Artificial Analysis page when `url_artificial_analysis` is stored | yes (two range filters) | [QRY-01](requirements.md#qry-01) |
+| Intelligence | yes (Intelligence / Coding / Progress). Coding is 60% FrontierCode 2.0 and 40% Terminal-Bench 4.1. The header tooltip states that blend. A Coding cell hover shows `FrontierCode 2.0 / Terminal-Bench 4.1: <frontier> / <terminal>` beside that cell when both inputs are stored. Intelligence is the single OpenRouter index. Progress is Artificial Analysis Progress Index v1, one scale across benchmark generations, that release at its best measured effort. o3-mini (high) is 220 and GPT-5.5 (xhigh) is 320. All three cells link to the model's Artificial Analysis page when `url_artificial_analysis` is stored | yes (three range filters) | [QRY-01](requirements.md#qry-01) |
 | Context length | yes (thousands through 900k, e.g. `130k`; millions above that, e.g. `1M`; 100–900 of a unit rounds to the nearest 10; tooltip is the token count) | yes | [QRY-04](requirements.md#qry-04) |
 | Usage cost | yes, when a positive token count is entered (left of input cost; cell is cents; hover is the full fractional dollars) | token-count box, then a cost range (labels are cents; thumb and endpoint hover is the full fractional dollars) | [UI-11](requirements.md#ui-11) |
 | Input / output cost | yes (chosen provider; header tooltip: per million tokens) | yes | [QRY-02](requirements.md#qry-02), [UI-06](requirements.md#ui-06) |

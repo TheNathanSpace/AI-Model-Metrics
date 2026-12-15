@@ -61,6 +61,7 @@ class PublicApiDisabledTests(unittest.TestCase):
             patch("llm_rankings.api.configured_export_base_url", return_value=None),
             patch("llm_rankings.api.read_openrouter_unknown_attributes", return_value=[]),
             patch("llm_rankings.api.read_coding_benchmark_error", return_value=None),
+            patch("llm_rankings.api.read_progress_benchmark_error", return_value=None),
             TestClient(app) as client,
         ):
             self.assertEqual(client.get("/v1/models").status_code, 404)

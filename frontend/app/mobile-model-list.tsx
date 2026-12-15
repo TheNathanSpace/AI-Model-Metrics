@@ -362,6 +362,14 @@ function ModelCard({
             ),
             highlighted: activeSortField === "benchmark_coding",
         },
+        {
+            label: "Progress",
+            value: renderBenchmarkMetric(
+                model.benchmark_progress,
+                model.url_artificial_analysis,
+            ),
+            highlighted: activeSortField === "benchmark_progress",
+        },
         costSlot,
         {
             label: "Context",

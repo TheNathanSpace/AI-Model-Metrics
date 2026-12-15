@@ -53,6 +53,7 @@ function toUserChoices(
             bounds.intelligenceIndex,
         ),
         codingIndex: choiceRange(filters.codingIndex, bounds.codingIndex),
+        progressIndex: choiceRange(filters.progressIndex, bounds.progressIndex),
         pricingInput: choiceRange(filters.pricingInput, bounds.pricingInput),
         pricingOutput: choiceRange(filters.pricingOutput, bounds.pricingOutput),
         throughput: choiceRange(filters.throughput, bounds.throughput),

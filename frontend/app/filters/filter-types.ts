@@ -10,6 +10,7 @@ export type ModelFiltersState = {
     creators: string[];
     intelligenceIndex: NumberRange | undefined;
     codingIndex: NumberRange | undefined;
+    progressIndex: NumberRange | undefined;
     pricingInput: NumberRange | undefined;
     pricingOutput: NumberRange | undefined;
     throughput: NumberRange | undefined;
@@ -32,6 +33,7 @@ export type UserFilterChoices = {
     creators: string[];
     intelligenceIndex: NumberRange | undefined;
     codingIndex: NumberRange | undefined;
+    progressIndex: NumberRange | undefined;
     pricingInput: NumberRange | undefined;
     pricingOutput: NumberRange | undefined;
     throughput: NumberRange | undefined;
@@ -49,6 +51,7 @@ export type FilterBounds = {
     creators: string[];
     intelligenceIndex: NumberRange | undefined;
     codingIndex: NumberRange | undefined;
+    progressIndex: NumberRange | undefined;
     pricingInput: NumberRange | undefined;
     pricingOutput: NumberRange | undefined;
     throughput: NumberRange | undefined;
@@ -69,6 +72,7 @@ export function createInitialUserChoices(): UserFilterChoices {
         creators: [],
         intelligenceIndex: undefined,
         codingIndex: undefined,
+        progressIndex: undefined,
         pricingInput: undefined,
         pricingOutput: undefined,
         throughput: undefined,
@@ -108,6 +112,10 @@ export function resolveFilters(
             bounds.intelligenceIndex,
         ),
         codingIndex: resolveRange(choices.codingIndex, bounds.codingIndex),
+        progressIndex: resolveRange(
+            choices.progressIndex,
+            bounds.progressIndex,
+        ),
         pricingInput: resolveRange(choices.pricingInput, bounds.pricingInput),
         pricingOutput: resolveRange(
             choices.pricingOutput,

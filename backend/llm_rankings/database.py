@@ -168,6 +168,7 @@ def update_enrichment_fields(models: list[CombinedModel]) -> None:
             "benchmark_coding",
             "benchmark_coding_frontier",
             "benchmark_coding_terminal",
+            "benchmark_progress",
         } <= columns
         for row in _load_models(db):
             source = incoming.get(row.id)

@@ -63,6 +63,9 @@ export function getFilterBounds(
     const [minCoding, maxCoding] = getMinMax(
         models.map((model) => model.benchmark_coding),
     );
+    const [minProgress, maxProgress] = getMinMax(
+        models.map((model) => model.benchmark_progress),
+    );
     const [minParametersB, maxParametersB] = getMinMax(
         models.map((model) => model.parameters_b),
     );
@@ -95,6 +98,7 @@ export function getFilterBounds(
         creators: getUniqueCreators(models),
         intelligenceIndex: toRange(minIntelligence, maxIntelligence),
         codingIndex: toRange(minCoding, maxCoding),
+        progressIndex: toRange(minProgress, maxProgress),
         pricingInput: toRange(minPricingInput, maxPricingInput),
         pricingOutput: toRange(minPricingOutput, maxPricingOutput),
         throughput: toRange(minThroughput, maxThroughput),

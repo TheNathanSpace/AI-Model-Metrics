@@ -22,6 +22,7 @@ from llm_rankings.export import (
 )
 from llm_rankings.mcp_server import build_mcp_http_app
 from llm_rankings.or_unknown import read_openrouter_unknown_attributes
+from llm_rankings.progress_index import read_progress_benchmark_error
 from llm_rankings.public_api import create_public_api_app
 from llm_rankings.query import RateLimitSummary
 from llm_rankings.rate_limit import (
@@ -210,6 +211,12 @@ class AppMeta(BaseModel):
             "Null after a successful fetch. A skipped fetch leaves this as it is."
         )
     )
+    progress_benchmark_error: str | None = Field(
+        description=(
+            "Short error from the last Progress Index fetch that failed. "
+            "Null after a successful fetch."
+        )
+    )
 
 
 def create_app(
@@ -334,6 +341,7 @@ def create_app(
                 export_base_url=configured_export_base_url(),
                 openrouter_unknown_attributes=read_openrouter_unknown_attributes(),
                 coding_benchmark_error=read_coding_benchmark_error(),
+                progress_benchmark_error=read_progress_benchmark_error(),
             )
         except Exception as e:
             logger.exception("Failed to read app metadata")

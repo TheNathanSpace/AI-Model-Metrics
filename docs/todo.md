@@ -16,6 +16,7 @@ Record a choice in this table when it is made.
 | D-02 | Benchmark set for “intelligence” UX | **Decided:** Intelligence is the OpenRouter Artificial Analysis index (`benchmark_or_intelligence_index`). Coding (`benchmark_coding`) is 60% FrontierCode 2.0 and 40% Terminal-Bench 4.1 from the effort whose intelligence index matches that catalog value. Agentic is not a column. |
 | D-03 | OpenRouter `GET /benchmarks` | **Decided: do not fetch.** Unused raw dump removed. Intelligence scores come from embedded `OpenRouterModel.benchmarks.artificial_analysis` only. |
 | D-04 | Extra OpenRouter catalog fields | **Decided: accept and do not store or show.** `is_open_weight` and the Artificial Analysis indices other than `intelligence_index` are modeled so a live fetch does not flag them. Open weights stay the models.dev flag. |
+| D-05 | Cross-generation benchmark comparison | **Decided:** Progress is Artificial Analysis Progress Index v1 (`benchmark_progress`), its own column and range filter. Intelligence and Coding stay the current suite. |
 
 ## Active backlog
 

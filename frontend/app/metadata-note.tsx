@@ -103,9 +103,11 @@ function refreshTooltip(
 function refreshWarningTooltip(
     attributes: string[],
     codingBenchmarkError: string | null,
+    progressBenchmarkError: string | null,
 ): string {
     const lines = [
         codingBenchmarkError ?? undefined,
+        progressBenchmarkError ?? undefined,
         attributes.length > 0
             ? "OpenRouter returned attributes this app does not model. They were ignored."
             : undefined,
@@ -132,6 +134,7 @@ export default function MetadataNote({
     enrichmentInProgress,
     unknownAttributes,
     codingBenchmarkError,
+    progressBenchmarkError,
     publicApiEnabled,
     mcpEnabled,
 }: {
@@ -142,6 +145,7 @@ export default function MetadataNote({
     enrichmentInProgress: boolean;
     unknownAttributes: string[];
     codingBenchmarkError: string | null;
+    progressBenchmarkError: string | null;
     publicApiEnabled: boolean;
     mcpEnabled: boolean;
 }) {
@@ -251,7 +255,9 @@ export default function MetadataNote({
                     <span className="font-mono">{refreshDisplay}.</span>
                 )}
                 {loaded &&
-                    (unknownAttributes.length > 0 || codingBenchmarkError) && (
+                    (unknownAttributes.length > 0 ||
+                        codingBenchmarkError ||
+                        progressBenchmarkError) && (
                         <ClickAwayListener
                             onClickAway={() => {
                                 setWarningOpen(false);
@@ -268,6 +274,7 @@ export default function MetadataNote({
                                 title={refreshWarningTooltip(
                                     unknownAttributes,
                                     codingBenchmarkError,
+                                    progressBenchmarkError,
                                 )}
                                 enterDelay={200}
                                 disableTouchListener

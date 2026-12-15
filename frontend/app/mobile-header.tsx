@@ -38,6 +38,11 @@ const BASE_SORT_OPTIONS: readonly SortOption[] = [
         defaultDirection: "desc",
     },
     { field: "benchmark_coding", label: "Coding", defaultDirection: "desc" },
+    {
+        field: "benchmark_progress",
+        label: "Progress",
+        defaultDirection: "desc",
+    },
     { field: "pricing_input", label: "Input Cost", defaultDirection: "asc" },
     { field: "pricing_output", label: "Output Cost", defaultDirection: "asc" },
     { field: "throughput", label: "Throughput", defaultDirection: "desc" },

@@ -446,6 +446,15 @@ const dataColumns: GridColDef[] = [
         },
     },
     {
+        field: "benchmark_progress",
+        headerName: "Progress",
+        description:
+            "Artificial Analysis Progress Index v1. One scale across benchmark generations. This release at its best measured effort. o3-mini (high) is 220 and GPT-5.5 (xhigh) is 320.",
+        type: "number",
+        valueFormatter: formatNumber,
+        renderCell: benchmarkValue,
+    },
+    {
         field: "context_length",
         headerName: "Context Length",
         description:

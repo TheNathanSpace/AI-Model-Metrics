@@ -63,11 +63,11 @@ The address bar stores filter choices that differ from the defaults, the token-c
 | `pin` | One parameter per pinned OpenRouter id |
 | `name` | Name and slug search text |
 | `creator` | One parameter per selected creator |
-| `size`, `intelligence`, `coding`, `context`, `cost`, `inputCost`, `outputCost`, `throughput`, `latency` | `min,max` |
+| `size`, `intelligence`, `coding`, `progress`, `context`, `cost`, `inputCost`, `outputCost`, `throughput`, `latency` | `min,max` |
 | `created`, `cutoff` | `startTimestamp,endTimestamp` (milliseconds) |
 | `tokens` | Token-count text |
 | `input`, `output` | One parameter per modality |
-| `sort` | `alias:asc` or `alias:desc`, comma-separated for several columns. Aliases: `name`, `openWeights`, `size`, `intelligence`, `coding`, `context`, `cost`, `inputCost`, `outputCost`, `throughput`, `latency`, `created`, `cutoff`, `creator` |
+| `sort` | `alias:asc` or `alias:desc`, comma-separated for several columns. Aliases: `name`, `openWeights`, `size`, `intelligence`, `coding`, `progress`, `context`, `cost`, `inputCost`, `outputCost`, `throughput`, `latency`, `created`, `cutoff`, `creator` |
 
 Example: `/?name=gpt+5&openWeights=1&intelligence=40,80&creator=OpenAI&sort=throughput:desc`
 
@@ -85,7 +85,7 @@ Reuse `MultiSelectFilter`, `DateRangeFilter`, `NumberRangeFilter`, `TextFilter`,
 
 ## Footer
 
-Last refresh and enrichment cost sit at the bottom left ([UI-10](../docs/requirements.md#ui-10)). A warning icon beside the refresh time lists OpenRouter attributes the last live fetch ignored, and a coding-benchmark fetch error when one is stored ([UI-15](../docs/requirements.md#ui-15)). When `ENABLE_PUBLIC_API` or `ENABLE_MCP` is enabled on the server, subtle `/api/v1/docs` and `/mcp` (click-to-copy) links appear alongside them; when disabled, they are omitted from the HTML.
+Last refresh and enrichment cost sit at the bottom left ([UI-10](../docs/requirements.md#ui-10)). A warning icon beside the refresh time lists OpenRouter attributes the last live fetch ignored, and a coding-benchmark or Progress Index fetch error when one is stored ([UI-15](../docs/requirements.md#ui-15)). When `ENABLE_PUBLIC_API` or `ENABLE_MCP` is enabled on the server, subtle `/api/v1/docs` and `/mcp` (click-to-copy) links appear alongside them; when disabled, they are omitted from the HTML.
 
 ## Mobile layout (`< 900px`)
 
@@ -95,7 +95,7 @@ Desktop (`>= 900px`) stays unchanged. Below `900px` ([UI-17](../docs/requirement
 | --- | --- |
 | `mobile-header.tsx` | `model metrics!!` reset title, icon-only GitHub link (`HIDE_GITHUB_LINK` server-gated), inline Name search, Filters button with active badge, Sort menu + direction toggle, match/pinned strip |
 | `filters/mobile-filters-dialog.tsx` | Full-screen non-swipeable Filters `Dialog` with live match count, single-column `ModelFilters`, and sticky bottom `Show N models` button |
-| `mobile-model-list.tsx` | Paginated (25/page) vertical expandable cards with rank, outbound links, open-weights icon left of the pin toggle (when applicable), 6-slot metric strip (6th slot tracks secondary sort fields), and expanded view showing all columns and desktop hover details |
+| `mobile-model-list.tsx` | Paginated (25/page) vertical expandable cards with rank, outbound links, open-weights icon left of the pin toggle (when applicable), 7-slot metric strip (7th slot tracks secondary sort fields), and expanded view showing all columns and desktop hover details |
 
 - `layout.tsx` exports `viewport` (`device-width`, `viewport-fit=cover`) and uses `h-dvh`. `globals.scss` sets `overscroll-behavior-y: none` on `html, body` and `overscroll-behavior-y: contain` on scroll panes to prevent accidental pull-to-refresh.
 - Vertical cards and a non-swipeable Filters dialog avoid horizontal scrolling and edge back-swipes. `RangeSlider` adds `20px` mobile horizontal inset and `touch-action: none`. Mobile inputs use `16px` font size to prevent iOS auto-zoom, and `?` help / footer tooltips open on tap.
