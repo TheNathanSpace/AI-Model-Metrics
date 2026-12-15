@@ -43,7 +43,23 @@ def _refresh_stage(name: str):
     )
 
 
-_OMITTED_OR_BENCHMARKS = frozenset({"coding_index", "agentic_index"})
+# Intelligence is the only embedded Artificial Analysis index copied onto CombinedModel.
+_OMITTED_OR_BENCHMARKS = frozenset(
+    {
+        "coding_index",
+        "agentic_index",
+        "cyber_index",
+        "decision_index",
+        "economics_index",
+        "engineering_index",
+        "finance_and_accounting_index",
+        "healthcare_and_medical_index",
+        "legal_index",
+        "multilingual_index",
+        "openness_index",
+        "strategy_and_ops_index",
+    }
+)
 
 
 def _prefixed_scores(prefix: str, values: dict[str, object]) -> dict[str, float]:

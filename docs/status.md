@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-15 — Coding blend uses Terminal-Bench 4.1
-**Latest change:** Coding is 60% FrontierCode 2.0 and 40% Terminal-Bench 4.1. The next coding fetch reads `terminalbench_v4_1` and records that version, so a snapshot still scored on 4.0 is replaced.
+**Last updated:** 2026-12-15 — Unused OpenRouter fields are accepted
+**Latest change:** Accept `is_open_weight` and the extra Artificial Analysis indices so a live fetch no longer flags them. They are not stored or shown. The warning omits a recorded name once this build models that field.
 
 ## Pickup
 

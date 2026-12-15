@@ -157,6 +157,17 @@ class ORArtificialAnalysisBenchmarks(ORBaseModel):
     intelligence_index: float | None
     coding_index: float | None
     agentic_index: float | None
+    # Accepted so a live fetch does not flag them. Only intelligence_index is stored.
+    cyber_index: float | None = None
+    decision_index: float | None = None
+    economics_index: float | None = None
+    engineering_index: float | None = None
+    finance_and_accounting_index: float | None = None
+    healthcare_and_medical_index: float | None = None
+    legal_index: float | None = None
+    multilingual_index: float | None = None
+    openness_index: float | None = None
+    strategy_and_ops_index: float | None = None
 
 
 class ORDesignArenaBenchmark(ORBaseModel):
@@ -200,6 +211,8 @@ class OpenRouterModel(ORBaseModel):
     alias_target: ORModelAliasTarget | None = None
     benchmarks: ORBenchmarks | None = None
     reasoning: ORReasoning | None = None
+    # Accepted so a live fetch does not flag it. Open weights stay the models.dev flag.
+    is_open_weight: bool | None = None
 
     class Config:
         populate_by_name = True

@@ -64,12 +64,35 @@ def record_openrouter_unknown(source: str, attributes: list[str]) -> None:
         )
 
 
+def _modeled_attribute_names() -> set[str]:
+    """``Class.field`` names this build accepts on the models and endpoints payloads."""
+    from llm_rankings.or_endpoints import ORPublicEndpoint
+    from llm_rankings.or_models import ORBaseModel
+
+    names: set[str] = set()
+    pending: list[type[ORBaseModel]] = [ORBaseModel, ORPublicEndpoint]
+    seen: set[type[ORBaseModel]] = set()
+    while pending:
+        cls = pending.pop()
+        if cls in seen:
+            continue
+        seen.add(cls)
+        pending.extend(cls.__subclasses__())
+        for field_name in cls.model_fields:
+            names.add(f"{cls.__name__}.{field_name}")
+    return names
+
+
 def read_openrouter_unknown_attributes() -> list[str]:
-    """Names from the last live models fetch, then the last live endpoints fetch."""
+    """Names from the last live models fetch, then the last live endpoints fetch.
+
+    A name this build models is omitted, including one an older fetch recorded.
+    """
     current = _read()
+    modeled = _modeled_attribute_names()
     seen: list[str] = []
     for source in _SOURCES:
         for name in current[source]:
-            if name not in seen:
+            if name not in seen and name not in modeled:
                 seen.append(name)
     return seen
