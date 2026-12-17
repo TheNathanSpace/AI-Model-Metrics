@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-15 — Progress Index column
-**Latest change:** Progress is Artificial Analysis Progress Index v1, fetched with the coding benchmarks and shown beside Intelligence and Coding. Intelligence and Coding stay the current suite.
+**Last updated:** 2026-12-16 — Creator column removed
+**Latest change:** The table no longer shows a Creator column. The Creator filter stays. The narrow card still lists Creator.
 
 ## Pickup
 
@@ -36,7 +36,7 @@ Reset all of these dang modifiers is first in the left column. Pin all filtered 
 | Latency | yes (chosen provider p50, seconds, last 30 minutes; tooltip is milliseconds, e.g. `4,180 ms`) | yes | [UI-06](requirements.md#ui-06) |
 | Creation date | yes | yes | [QRY-05](requirements.md#qry-05) |
 | Knowledge cutoff | yes (header Cutoff; tooltip Knowledge Cutoff) | yes | [QRY-07](requirements.md#qry-07) |
-| Creator | yes (`Author:` prefix, else a leading word that starts the slug, else the title-cased slug) | yes | [QRY-06](requirements.md#qry-06) |
+| Creator | no (the narrow card still lists it) | yes (`Author:` prefix, else a leading word that starts the slug, else the title-cased slug) | [QRY-06](requirements.md#qry-06) |
 
 ## Next session
 

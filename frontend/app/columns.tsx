@@ -1,7 +1,6 @@
 import { CombinedModel } from "@/app/client";
 import { formatTokenMillions, usageCost } from "@/app/usage-cost";
 import {
-    creatorLabel,
     formatContextLength,
     formatExactPrice,
     formatLatencyMilliseconds,
@@ -506,11 +505,6 @@ const dataColumns: GridColDef[] = [
         headerName: "Cutoff",
         description: "Knowledge Cutoff",
         valueFormatter: formatTimestamp,
-    },
-    {
-        field: "creator",
-        headerName: "Creator",
-        valueGetter: (_value, row) => creatorLabel(row.creator, row.name),
     },
 ];
 

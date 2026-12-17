@@ -252,6 +252,10 @@ export default function ModelTable({
             ),
         [tokenMillions, pinnedIdSet, togglePin, sortModel.length, models],
     );
+    const gridSortModel = useMemo(() => {
+        const fields = new Set(columns.map((column) => column.field));
+        return sortModel.filter((item) => fields.has(item.field));
+    }, [columns, sortModel]);
 
     const emptyMessage = useMemo(() => {
         if (models.length === 0 && populating) {
@@ -434,9 +438,21 @@ export default function ModelTable({
                             position: "relative",
                         },
                     }}
-                    sortModel={sortModel}
+                    sortModel={gridSortModel}
                     onSortModelChange={(model) => {
-                        setSortModel(toTableSort(model));
+                        const next = toTableSort(model);
+                        const fields = new Set(
+                            columns.map((column) => column.field),
+                        );
+                        // A sort on a field with no column is applied to the rows.
+                        // The grid would clear it.
+                        if (
+                            next.length === 0 &&
+                            sortModel.some((item) => !fields.has(item.field))
+                        ) {
+                            return;
+                        }
+                        setSortModel(next);
                     }}
                     slots={{
                         noRowsOverlay: noRowsOverlay,
