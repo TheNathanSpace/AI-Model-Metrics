@@ -1,7 +1,7 @@
 # Status
 
-**Last updated:** 2026-12-16 — Creator column removed
-**Latest change:** The table no longer shows a Creator column. The Creator filter stays. The narrow card still lists Creator.
+**Last updated:** 2026-12-20 — Drop `:tee` listings
+**Latest change:** Ingest skips OpenRouter ids ending in `:tee`. Those TEE catalog variants no longer appear in the table after the next refresh.
 
 ## Pickup
 

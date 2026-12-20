@@ -106,6 +106,7 @@ def combine_openrouter_models(or_models: OpenRouterAPIResponse) -> list[Combined
     skipped_tilde = 0
     skipped_free = 0
     skipped_batch = 0
+    skipped_tee = 0
     skipped_meta = 0
     skipped_router = 0
     skipped_latest = 0
@@ -119,6 +120,9 @@ def combine_openrouter_models(or_models: OpenRouterAPIResponse) -> list[Combined
             continue
         if model.is_batch_variant():
             skipped_batch += 1
+            continue
+        if model.is_tee_variant():
+            skipped_tee += 1
             continue
         if model.is_openrouter_meta():
             skipped_meta += 1
@@ -147,6 +151,11 @@ def combine_openrouter_models(or_models: OpenRouterAPIResponse) -> list[Combined
         logger.info(
             "Skipping %s OpenRouter batch model(s) (ids ending in ':batch')",
             skipped_batch,
+        )
+    if skipped_tee:
+        logger.info(
+            "Skipping %s OpenRouter TEE model(s) (ids ending in ':tee')",
+            skipped_tee,
         )
     if skipped_meta:
         logger.info(

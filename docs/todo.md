@@ -17,6 +17,7 @@ Record a choice in this table when it is made.
 | D-03 | OpenRouter `GET /benchmarks` | **Decided: do not fetch.** Unused raw dump removed. Intelligence scores come from embedded `OpenRouterModel.benchmarks.artificial_analysis` only. |
 | D-04 | Extra OpenRouter catalog fields | **Decided: accept and do not store or show.** `is_open_weight` and the Artificial Analysis indices other than `intelligence_index` are modeled so a live fetch does not flag them. Open weights stay the models.dev flag. |
 | D-05 | Cross-generation benchmark comparison | **Decided:** Progress is Artificial Analysis Progress Index v1 (`benchmark_progress`), its own column and range filter. Intelligence and Coding stay the current suite. |
+| D-06 | OpenRouter `:tee` listings | **Decided: skip.** TEE catalog variants (`id` ending in `:tee`) are dropped with `:free` and `:batch`. |
 
 ## Active backlog
 

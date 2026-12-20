@@ -1,9 +1,10 @@
 import os
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
-from llm_rankings.clean_data import openrouter_to_combined
+from llm_rankings.clean_data import combine_openrouter_models, openrouter_to_combined
 from llm_rankings.or_models import OpenRouterAPIResponse, model_validate_noting_unknown
 from llm_rankings.or_unknown import read_openrouter_unknown_attributes, record_openrouter_unknown
 
@@ -99,6 +100,33 @@ class AcceptedOpenRouterFieldsTests(unittest.TestCase):
             self.assertNotIn(f"benchmark_or_{name}", stored)
         self.assertNotIn("benchmark_or_coding_index", stored)
         self.assertNotIn("benchmark_or_agentic_index", stored)
+
+
+class TeeVariantSkipTests(unittest.TestCase):
+    def test_tee_suffix_is_detected(self):
+        parsed, _unknown = model_validate_noting_unknown(
+            OpenRouterAPIResponse,
+            _catalog(id="acme/widget:tee", name="Widget (TEE)"),
+        )
+        self.assertTrue(parsed.data[0].is_tee_variant())
+        base, _unknown = model_validate_noting_unknown(OpenRouterAPIResponse, _catalog())
+        self.assertFalse(base.data[0].is_tee_variant())
+
+    def test_combine_skips_tee_listings(self):
+        payload = _catalog()
+        tee = dict(payload["data"][0])
+        tee["id"] = "acme/widget:tee"
+        tee["name"] = "Widget (TEE)"
+        payload["data"].append(tee)
+        payload["total_count"] = 2
+        parsed = OpenRouterAPIResponse.model_validate(payload)
+        with (
+            patch("llm_rankings.clean_data.open_weights_by_openrouter_id", return_value={}),
+            patch("llm_rankings.clean_data.parameters_b_for_repo_ids", return_value={}),
+            patch("llm_rankings.clean_data.apply_cached_enrichment"),
+        ):
+            combined = combine_openrouter_models(parsed)
+        self.assertEqual([model.id for model in combined], ["acme/widget"])
 
 
 class StaleUnknownFileTests(unittest.TestCase):

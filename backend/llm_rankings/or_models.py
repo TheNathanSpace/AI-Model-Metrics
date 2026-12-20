@@ -240,6 +240,10 @@ class OpenRouterModel(ORBaseModel):
         """OpenRouter Batch API listings use a ``:batch`` suffix on the model id."""
         return self.id.endswith(":batch")
 
+    def is_tee_variant(self) -> bool:
+        """OpenRouter TEE listings use a ``:tee`` suffix on the model id."""
+        return self.id.endswith(":tee")
+
     def is_openrouter_meta(self) -> bool:
         """OpenRouter-owned routers/tools (``openrouter/auto``, Fusion, etc.), not base models."""
         return self.get_provider() == "openrouter"
